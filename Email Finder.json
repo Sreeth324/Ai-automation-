@@ -1,0 +1,997 @@
+{
+  "name": "Email Finder",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email ID": "={{ $json.email }}",
+            "Website": "={{ $json.url }}"
+          },
+          "matchingColumns": [
+            "Website"
+          ],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email ID",
+              "displayName": "Email ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Issues",
+              "displayName": "Issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fixes",
+              "displayName": "Fixes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        528,
+        256
+      ],
+      "id": "b56f4a1a-7c5a-4b85-a88f-0169d93ac15d",
+      "name": "Update row in sheet",
+      "executeOnce": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2i5c6XeyMPzrscFi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5f56af65-6d77-4595-a3af-2d9af2ffdb03",
+              "leftValue": "={{ $json['Email ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -800,
+        368
+      ],
+      "id": "7e1f6341-f17e-4bc4-80f7-7b0e9386865a",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        64,
+        352
+      ],
+      "id": "55a9fced-7df8-4adf-966f-aa77801bfcbb",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -960,
+        368
+      ],
+      "id": "8edfbc95-c3d5-41f9-935e-385037fa4876",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2i5c6XeyMPzrscFi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        464
+      ],
+      "id": "3c921516-c490-46a1-b7e0-df378520ee3d",
+      "name": "Wait2",
+      "webhookId": "9d03d0b7-cad8-4c47-89c3-ad1c8a673792"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e6eb9417-90a6-49a9-bb84-e8132865547c",
+              "leftValue": "={{ $json.emails }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "array",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        912,
+        464
+      ],
+      "id": "d7d30c9b-1248-4d42-80be-ced62622122d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        352
+      ],
+      "id": "b82db293-4d00-4434-beea-77c37a7d9f0b",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Home page').item.json.data }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an expert Web Scraping Assistant. Your ONLY goal is to analyze raw HTML and find the specific URL for the \"Contact Us\" page.\n\n\n### YOUR TASK\n1. Scan the HTML for any link that leads to a contact page.\n2. LOOK FOR MULTIPLE LANGUAGES:\n   - English: \"Contact\", \"About Us\", \"Get in touch\"\n   - German: \"Impressum\", \"Kontakt\"\n   - Norwegian: \"Kontakt oss\", \"Om oss\"\n   - French/Spanish: \"Contactez-nous\", \"Contacto\"\n   - Any other language: Infer based on context.\n3. CLEAN THE URL:\n   - If the link found is relative (e.g., \"/contact\"), you MUST join it with the Base URL to create a full absolute URL (e.g., \"https://site.com/contact\").\n   - Ignore \"mailto:\" links.\n   - Ignore \"#\" or javascript links.\n\n### OUTPUT FORMAT\nYou must return valid JSON only. Do not add markdown formatting or explanation text.\n\n{\n  \"contact_page_url\": \"https://example.com/contact\",\n  \"status\": \"Found\",\n  \"language_detected\": \"Norwegian\",\n  \"link_text_found\": \"Kontakt oss\"\n}\n\nIf no contact page is found, return:\n{\n  \"contact_page_url\": \" \",\n  \"status\": \"Not Found\",\n  \"language_detected\": \"Unknown\",\n  \"link_text_found\": \"None\"\n}\n4. In case u cant find the contact page url, then strictly dont return it empty , intead use \"not have\" "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        848,
+        256
+      ],
+      "id": "a36ef2a9-2a48-4843-93ea-cf5bcf842a0a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        864,
+        64
+      ],
+      "id": "93c36b37-18de-425d-bd0f-ca8355b1aa91",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "OrDlskpru4D7yJd6",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n    \"contact_page_url\": \"https://www.torjussen.no/kontakt\",\n    \"status\": \"Found\",\n    \"language_detected\": \"Norwegian\",\n    \"link_text_found\": \"Kontakt\"\n  }\n]"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1008,
+        16
+      ],
+      "id": "17c863ef-b894-4672-88a3-0d796be483ab",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 3
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1168,
+        368
+      ],
+      "id": "2a74000b-6d74-409a-9c69-51392611566e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "errorMessage": "finished"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        512
+      ],
+      "id": "9476ff1e-bcca-4c61-a68b-03f6fa07f797",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output[0].status }}",
+                    "rightValue": "=Found",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f739d002-42c6-4509-a9bc-b1ee0479aa60"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "57553001-6374-4dba-af45-426727fa5315",
+                    "leftValue": "={{ $json.output[0].status }}",
+                    "rightValue": "Not Found",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        256
+      ],
+      "id": "a1514ad3-c0c8-4f8b-b565-2ebf2f9d30ec",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Website": "={{ $('Loop Over Items').item.json.website }}",
+            "Email ID": "={{ $json.output[0].status }}"
+          },
+          "matchingColumns": [
+            "Website"
+          ],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email ID",
+              "displayName": "Email ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Issues",
+              "displayName": "Issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fixes",
+              "displayName": "Fixes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1216,
+        464
+      ],
+      "id": "be400d8f-2628-4238-859b-62d533809ba2",
+      "name": "Update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2i5c6XeyMPzrscFi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.scraperapi.com",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "api_key",
+              "value": "YOUR_SCRAPERAPI_KEY"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json.website }}"
+            },
+            {
+              "name": "max_cost",
+              "value": "3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        480,
+        464
+      ],
+      "id": "b6b5a95b-958f-432a-a207-1010f9dc1867",
+      "name": "Home page"
+    },
+    {
+      "parameters": {
+        "url": "https://api.scraperapi.com",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "api_key",
+              "value": "YOUR_SCRAPERAPI_KEY"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json.output[0].contact_page_url }}"
+            },
+            {
+              "name": "max_cost",
+              "value": "3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1424,
+        240
+      ],
+      "id": "d9840ad4-c625-44ae-a068-a79f060e789a",
+      "name": "contact page"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cb530d90-0f71-473a-975d-c554466f2d7e",
+              "leftValue": "={{ $json['Email ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -608,
+        368
+      ],
+      "id": "6c44544a-268e-44b3-b6d5-7d1e7c247d5e",
+      "name": "IF"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e546ce55-e024-435e-af46-af134511a52d",
+              "name": "website",
+              "value": "={{ $json.Website }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -384,
+        352
+      ],
+      "id": "371336b9-665a-4fa9-9229-0b2e96eb0f1b",
+      "name": "website only"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "69dcc38d-f836-4cbf-a30c-e2fecadbd4bf",
+              "name": "Title",
+              "value": "={{ $('Filter').item.json['Company Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "1e087473-4a35-471d-9010-fcb81faa51df",
+              "name": "email",
+              "value": "={{ $json.emails[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "22c4acf6-e471-4c9d-a835-30dc5d3bb6d6",
+              "name": "url",
+              "value": "={{ $('Filter').item.json.Website }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        256
+      ],
+      "id": "fa87ebe9-ac2b-49ad-a565-d2321fe34033",
+      "name": "rename"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---------------------------------------------------------\n// CONFIGURATION\n// ---------------------------------------------------------\n// MAP THIS VARIABLE to the URL you just scraped (e.g. $input.item.json.url)\n// If you don't map this, relative links like \"/contact\" will stay broken.\nconst baseUrl = $input.item.json.url || $('Wait2').first().json.website; \n\n// 1. SAFELY GET HTML\nconst html = $json?.data || items[0]?.json?.data || \"\"; \n\nif (!html) {\n  return { json: { error: \"No HTML data found.\" } };\n}\n\nconst emailResults = [];\nconst linkResults = [];\n\n// ---------------------------------------------------------\n// PART A: EMAIL EXTRACTION\n// ---------------------------------------------------------\n\n// Strategy 1: Regex with spaces\nconst spacerRegex = /([a-zA-Z0-9._-]+)\\s*@\\s*([a-zA-Z0-9._-]+\\.[a-zA-Z0-9._-]+)/gi;\nlet match;\nwhile ((match = spacerRegex.exec(html)) !== null) {\n    emailResults.push(match[0].replace(/\\s/g, \"\")); \n}\n\n// Strategy 2: Cloudflare Decoder\nfunction cfDecodeEmail(encodedString) {\n    try {\n        var email = \"\";\n        var r = parseInt(encodedString.substr(0, 2), 16);\n        for (var n = 2; n < encodedString.length; n += 2) {\n            var c = parseInt(encodedString.substr(n, 2), 16) ^ r;\n            email += String.fromCharCode(c);\n        }\n        return email;\n    } catch (e) { return \"\"; }\n}\nconst cfRegex = /data-cfemail=\"([a-f0-9]+)\"/gi;\nwhile ((match = cfRegex.exec(html)) !== null) {\n    emailResults.push(cfDecodeEmail(match[1]));\n}\n\n// ---------------------------------------------------------\n// PART B: IMPORTANT LINK EXTRACTION (FIXED)\n// ---------------------------------------------------------\n\nconst linkRegex = /<a[^>]+href=[\"'](.*?)[\"'][^>]*>(.*?)<\\/a>/gi;\nconst keywords = /contact|team|about|terms|privacy|home|impressum/i; \n\n// Helper to clean domain (remove trailing slash)\nconst cleanBase = baseUrl.replace(/\\/$/, \"\");\n\nwhile ((match = linkRegex.exec(html)) !== null) {\n    let url = match[1];\n    const text = match[2];\n\n    if ((keywords.test(url) || keywords.test(text)) && !url.startsWith(\"mailto:\") && !url.startsWith(\"tel:\")) {\n        \n        // FIX: CONVERT RELATIVE TO ABSOLUTE\n        if (url.startsWith(\"/\")) {\n            // If link is \"/contact\", make it \"https://site.com/contact\"\n            url = cleanBase + url;\n        } else if (!url.startsWith(\"http\")) {\n            // If link is just \"contact.html\", make it \"https://site.com/contact.html\"\n            url = cleanBase + \"/\" + url;\n        }\n        \n        linkResults.push(url);\n    }\n}\n\n// ---------------------------------------------------------\n// PART C: CLEANUP\n// ---------------------------------------------------------\n\nconst uniqueEmails = [...new Set(emailResults)].filter(email => \n    email.length > 5 && \n    email.includes('.') && \n    !email.includes('w3.org') && \n    !email.includes('sentry') &&\n    !email.includes('example') && // Filter generic English\n    !email.includes('voorbeeld') && // Filter generic Dutch (found in your data)\n    !email.match(/\\.(png|jpg|jpeg|gif|svg|css|js)$/i)\n);\n\nconst uniqueLinks = [...new Set(linkResults)];\n\nreturn {\n  json: {\n    emails: uniqueEmails,\n    important_links: uniqueLinks\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        464
+      ],
+      "id": "45752c92-2bf0-4b7f-a48a-703256b58a81",
+      "name": "cleaner"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. SAFELY GET HTML\n// We use optional chaining (?.) so it doesn't crash if data is missing\n// '$json.data' works if node is set to \"Run for each item\"\n// 'items[0].json.data' works if node is set to \"Run once for all items\"\nconst html = $json?.data || items[0]?.json?.data || \"\"; \n\nif (!html) {\n  // If no HTML is found, return a clear error instead of crashing\n  return {\n    json: {\n      error: \"No HTML data found. Please check if the HTTP Request node actually returned data.\"\n    }\n  };\n}\n\nconst results = [];\n\n// 2. STRATEGY 1: FIND EMAILS WITH SPACES (Fix for abz-events)\n// Finds \"info @ domain.com\" and removes spaces\nconst spacerRegex = /([a-zA-Z0-9._-]+)\\s*@\\s*([a-zA-Z0-9._-]+\\.[a-zA-Z0-9._-]+)/gi;\nlet match;\nwhile ((match = spacerRegex.exec(html)) !== null) {\n    const cleanEmail = match[0].replace(/\\s/g, \"\"); \n    results.push(cleanEmail);\n}\n\n// 3. STRATEGY 2: CLOUDFLARE DECODER (Backup)\nfunction cfDecodeEmail(encodedString) {\n    try {\n        var email = \"\";\n        var r = parseInt(encodedString.substr(0, 2), 16);\n        for (var n = 2; n < encodedString.length; n += 2) {\n            var c = parseInt(encodedString.substr(n, 2), 16) ^ r;\n            email += String.fromCharCode(c);\n        }\n        return email;\n    } catch (e) {\n        return \"\";\n    }\n}\n\nconst cfRegex = /data-cfemail=\"([a-f0-9]+)\"/gi;\nwhile ((match = cfRegex.exec(html)) !== null) {\n    results.push(cfDecodeEmail(match[1]));\n}\n\n// 4. CLEANUP\nconst uniqueEmails = [...new Set(results)].filter(email => \n    email.length > 5 && // valid length\n    email.includes('.') && // has domain part\n    !email.includes('w3.org') && \n    !email.includes('sentry') &&\n    !email.match(/\\.(png|jpg|jpeg|gif|svg|css|js)$/i) // Remove file extensions\n);\n\nreturn {\n  json: {\n    emails: uniqueEmails\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        240
+      ],
+      "id": "c46308d6-c6a0-4cf3-8e3d-54718f8cd0f7",
+      "name": "Cleaner"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "IF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "rename",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Home page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "contact page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Home page": {
+      "main": [
+        [
+          {
+            "node": "cleaner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "contact page": {
+      "main": [
+        [
+          {
+            "node": "Cleaner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF": {
+      "main": [
+        [
+          {
+            "node": "website only",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "website only": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rename": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cleaner": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleaner": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "a0538d72-5f64-4df0-a3ae-d704e647c293",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d91e5c42e448b35ff9dd57fc364857c3b87e8e56c424b3c623be821a79d738e6"
+  },
+  "id": "mwKILt9HXPCLJYj2dEak-",
+  "tags": []
+}

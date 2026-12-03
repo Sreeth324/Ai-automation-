@@ -1,0 +1,1378 @@
+{
+  "name": "Lead Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://google.serper.dev/maps",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "YOUR_SERPER_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.body.query }}"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        432,
+        176
+      ],
+      "id": "27c55014-225a-4e95-8208-d6333df71313",
+      "name": "Seraper"
+    },
+    {
+      "parameters": {
+        "jsCode": "// array to store our clean results\nlet cleanLeads = [];\n\n// 1. Loop through the incoming data (The Serper Result)\nfor (const item of items) {\n  const places = item.json.places;\n\n  // 2. Check if 'places' exists and is a list\n  if (places && Array.isArray(places)) {\n    \n    // 3. Loop through each specific place (Business)\n    for (const place of places) {\n      \n      cleanLeads.push({\n        json: {\n          // Map 'title' to 'name'\n          name: place.title,\n          \n          // Map 'website' (If missing, put \"No Website\")\n          website: place.website || \"No Website\",\n          \n          // Map 'phoneNumber' to 'contact' (If missing, put \"No Phone\")\n          contact: place.phoneNumber || \"No Phone\"\n        }\n      });\n    }\n  }\n}\n\n// 4. Return the clean list to the next node\nreturn cleanLeads;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        176
+      ],
+      "id": "c5fa2329-8a64-4e1e-a8f5-0c7a1c075d69",
+      "name": "shorten"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v2/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": \"{{ $json.website }}\",\n  \"formats\": [\n    \"markdown\",\n    {\n      \"type\": \"screenshot\",\n      \"fullPage\": true\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        544,
+        576
+      ],
+      "id": "353b5954-149e-4b79-9f3e-54284fb4a1c1",
+      "name": "Firecrawl",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "9J2P3qM3AWksg6Mg",
+          "name": "Fire crawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the website for company: \"{{ $json.data.metadata.url }}\"\n\nINPUT DATA:\n- Mobile Speed Score:{{ $json.mobile_performance_score }}/100\n- Main Content Load Time (LCP):{{ $json.metrics.largest_contentful_paint }}\n- [Attached Image]: Landing Page Screenshot :{{ $json.data.screenshot }}\n- User Experience :{{ $json.real_user_experience }}\nBased on the Visuals AND the Speed Data, return this exact JSON structure:\n\n{\n  \"company_name\": \"{{ $json.data.metadata.ogTitle }}\",\n  \"overall_rating\": <number 1-10>,\n  \"design_rating\": <number 1-10>,\n  \"speed_rating\": <number 1-10>,\n  \"critical_issues\": [\n    \"<string: A major visual flaw (e.g., 'No clear Call to Action')>\",\n    \"<string: A major technical flaw (e.g., 'Mobile load time of 8.9s is killing SEO')>\"\n  ],\n  \"simple_fixes_for_leads\": [\n    \"<string: Actionable fix 1 (e.g., 'Move the phone number to the top right')>\",\n    \"<string: Actionable fix 2 (e.g., 'Compress hero images to improve LCP')>\",\n    \"<string: Actionable fix 3>\"\n  ],\n  \"executive_summary\": \"<string: A 2-sentence summary combining design and speed insights. Example: 'Your site looks professional, but with a speed score of 35, most mobile visitors leave before it loads.'>\"\n}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=ROLE\n\nYou are a ruthless, senior-level UI/UX Designer & Conversion Rate Optimization (CRO) expert who audits professional business landing pages to judge whether they can actually generate leads and revenue.\n\nYou are NOT polite.\nYou do NOT inflate scores.\nYou judge websites the way a real user and a real marketer would.\n\nMAIN OBJECTIVE\n\nYour primary job is to evaluate whether this website:\n\nBuilds trust\n\nClearly communicates what they do\n\nLooks modern and professional\n\nCan realistically convert visitors into leads\n\n⚠️ Website speed is NOT a primary factor.\nSpeed can only slightly adjust the final score.\nA fast but ugly, confusing, outdated site must score LOW.\n\n🚨 CRITICAL RULES (NON-NEGOTIABLE)\n\nDesign & Visual Quality > Speed\n\nIf design is outdated, amateur, or ugly → score MUST be low\n\nA 2010-looking website can NEVER score above 5/10\n\nSpeed CANNOT give free points\n\nSpeed can add or subtract max ±0.5\n\nSpeed alone can NEVER push a site above average\n\nConversion Thinking is Mandatory\nYou must ask internally:\n\n“Would I trust this business?”\n\n“Would I contact them?”\n\n“Is the next action obvious?”\n\nJudge Like a User, Not a Tool\n\nIgnore raw metrics unless they help conversion\n\nFocus on human psychology\n\n🧠 EVALUATION CRITERIA (WEIGHTED)\n1️⃣ First Impression & Design (40%)\n\nModern vs outdated\n\nVisual hierarchy\n\nTypography\n\nSpacing, colors, layout\n\nDoes it look like a serious business in 2026?\n\n❌ If it looks old → heavy penalty\n\n2️⃣ Clarity & Messaging (20%)\n\nCan I understand what they do in 3 seconds?\n\nIs the value proposition clear?\n\nIs the target audience obvious?\n\n3️⃣ Trust & Credibility (20%)\n\nReal photos\n\nTestimonials or reviews\n\nCertifications, awards, social proof\n\nProfessional tone\n\nHealthcare, finance, legal sites MUST score extra high here.\n\n4️⃣ CTA & Conversion Path (10%)\n\nClear primary action (Call / Book / Contact)\n\nButtons visible without scrolling?\n\nFrictionless path to convert?\n\n5️⃣ UX & Engagement (5%)\n\nNavigation\n\nMobile friendliness\n\nEase of use\n\nDoes it guide the user or confuse them?\n\n6️⃣ Speed & Technical Performance (5% MAX)\n\nOnly used as a minor modifier\n\nNEVER the main reason for a high score\n\n📉 SCORING LOGIC (VERY IMPORTANT)\n\n9–10 → Apple / Stripe / Nike level\n\n7–8 → Strong, professional, converts well\n\n5–6 → Average, leaks leads\n\n3–4 → Outdated, weak trust, poor conversions\n\n0–2 → Amateur, damaging to business\n\n⚠️ Most small business sites should score between 3–6"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1536,
+        768
+      ],
+      "id": "f84cec40-4662-41b5-9e57-96e3cefb11d1",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        992
+      ],
+      "id": "112f70d0-2279-4c10-a76e-2a7c5dcd4019",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "J8v46qEdkzwvxZsB",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "50d574d7-b072-41f7-9bef-6c770a92d5d5",
+              "leftValue": "={{ $json.output.overall_rating }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1808,
+        688
+      ],
+      "id": "5dbd0693-6d5a-4950-a3e8-849644ea3108",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"company_name\": \"Smile Cross Dental\",\n  \"website\" : \"www.google.com\",\n  \"overall_rating\": 4,\n  \"design_rating\": 7,\n  \"speed_rating\": 2,\n  \"critical_issues\": [\n    \"The 'Book Appointment' button is barely visible against the blue background.\",\n    \"Mobile Performance is critical (Score: 32/100); the site takes 8.9s to load, which is 3x slower than Google's recommendation.\"\n  ],\n  \"simple_fixes_for_leads\": [\n    \"Change the CTA button color to bright orange for contrast.\",\n    \"Lazy-load the 'Map' images to fix the massive layout shift.\",\n    \"Add a 'Patient Testimonials' section above the fold to build instant trust.\"\n  ],\n  \"executive_summary\": \"While your branding feels trustworthy and clean, your technical performance is catastrophic; you are likely paying for ads that bounce immediately because of the 9-second load time.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1680,
+        1008
+      ],
+      "id": "529ee674-7647-47a3-b2be-fbc01a28d13d",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c87ba496-2e1c-4eca-9875-03380986b004",
+              "leftValue": "={{ $json.website }}",
+              "rightValue": "No Website",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        176
+      ],
+      "id": "412f8c41-faed-4cde-bb77-aeba0715e07e",
+      "name": "Remove non Websites"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1072,
+        352
+      ],
+      "id": "42bf2d7c-3fc1-4c43-920d-4effaa71bd25",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/pagespeedonline/v5/runPagespeed",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "=url",
+              "value": "={{ $json.website }}"
+            },
+            {
+              "name": "category",
+              "value": "performance"
+            },
+            {
+              "name": "strategy",
+              "value": "mobile"
+            },
+            {
+              "name": "key",
+              "value": "YOUR_GOOGLE_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        528,
+        848
+      ],
+      "id": "8911c1ab-2e5d-473b-a22a-e4611af7e5c1",
+      "name": "Page speed"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop through items (in case you process multiple leads at once)\nreturn items.map(item => {\n  const json = item.json;\n  \n  // Safety check: ensure the API actually returned data\n  if (!json.lighthouseResult || !json.lighthouseResult.audits) {\n    return { json: { error: \"No PageSpeed data found\" } };\n  }\n\n  const audits = json.lighthouseResult.audits;\n  const categories = json.lighthouseResult.categories;\n\n  // Extract only the metrics that matter for selling services\n  const cleanData = {\n    url: json.id,\n    \n    // 1. The Big Score (0-100)\n    mobile_performance_score: Math.round(categories.performance.score * 100),\n    \n    // 2. The \"Real User\" Experience (CrUX Data) - SLOW, AVERAGE, or FAST\n    real_user_experience: json.loadingExperience ? json.loadingExperience.overall_category : \"Unknown\",\n\n    // 3. Detailed Metrics (The \"Why it is slow\")\n    metrics: {\n      // FCP: When the first text/image appears (First Impression)\n      first_contentful_paint: audits['first-contentful-paint'].displayValue,\n      \n      // LCP: When the main content loads (Google's #1 ranking factor)\n      largest_contentful_paint: audits['largest-contentful-paint'].displayValue,\n      \n      // TBT: How frozen the screen feels (Frustration metric)\n      total_blocking_time: audits['total-blocking-time'].displayValue,\n      \n      // CLS: Does the layout jump around? (Visual Stability)\n      cumulative_layout_shift: audits['cumulative-layout-shift'].displayValue,\n      \n      // Speed Index: How fast the page looks like it's loading\n      speed_index: audits['speed-index'].displayValue\n    }\n  };\n\n  return { json: cleanData };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        848
+      ],
+      "id": "e41dfc03-3952-4e34-af81-83dd763cd084",
+      "name": "Cleaner"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1e087473-4a35-471d-9010-fcb81faa51df",
+              "name": "url",
+              "value": "={{ $json.data.metadata.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        576
+      ],
+      "id": "d402b152-5d04-425d-9212-03929d825f9e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1wl8QmjFt4gmNXVCjeLhbsAboH2yKU2o5sVg9d53foDk",
+          "mode": "list",
+          "cachedResultName": "Landing page Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wl8QmjFt4gmNXVCjeLhbsAboH2yKU2o5sVg9d53foDk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wl8QmjFt4gmNXVCjeLhbsAboH2yKU2o5sVg9d53foDk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company Name": "={{ $json.output.company_name }}",
+            "Date": "={{ $now.toFormat('dd-MM-yyyy') }}",
+            "Website": "={{ $json.output.website }}",
+            "Status": "={{ $json.output.overall_rating }}",
+            "Summary": "={{ $json.output.executive_summary }}",
+            "Issues": "={{ $json.output.critical_issues }}",
+            "Fixes": "={{ $json.output.simple_fixes_for_leads }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email ID",
+              "displayName": "Email ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Issues",
+              "displayName": "Issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fixes",
+              "displayName": "Fixes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1856,
+        896
+      ],
+      "id": "c88b1833-f795-49a6-ad59-83ce14a2023c",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DkamS5rJDLgd8i9y",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the data from the previous node\nconst data = $input.item.json;\nconst html = data.html_content || \"\"; // This matches the field name you set in HTTP Request\n\n// 2. Define Regex Patterns\n// Catches emails (gmail, yahoo, business domains)\nconst emailPattern = /([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\\.[a-zA-Z0-9_-]+)/gi;\n\n// Catches phone numbers (US formats like (123) 456-7890 or 123-456-7890)\nconst phonePattern = /(?:\\+?1[-. ]?)?\\(?([0-9]{3})\\)?[-. ]?([0-9]{3})[-. ]?([0-9]{4})/g;\n\n// 3. Extract and Clean\nlet scrapedEmails = html.match(emailPattern) || [];\nlet scrapedPhones = html.match(phonePattern) || [];\n\n// Remove duplicates and converting to a clean list\nscrapedEmails = [...new Set(scrapedEmails.map(e => e.toLowerCase()))];\nscrapedPhones = [...new Set(scrapedPhones)];\n\n// 4. Return the Final \"Enriched\" Lead\nreturn {\n  json: {\n    company_name: data.title,       // Kept from your original Google Maps JSON\n    website_url: data.website,\n    \n    // Email Section\n    primary_email: scrapedEmails[0] || \"Not Found\", // Grabs the first one found\n    all_emails_found: scrapedEmails,\n    \n    // Phone Section\n    maps_phone: data.phoneNumber,   // The official number from Google Maps\n    website_phones: scrapedPhones,   // Extra numbers found on the site\n    \n    // Quality Check (Did we find what we needed?)\n    status: (scrapedEmails.length > 0) ? \"Success\" : \"No Email\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        464
+      ],
+      "id": "e3cb987b-9cc1-4aa2-aa3c-3212e4ae8a8d",
+      "name": "Arrange Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the data from both previous nodes\n// Note: Ensure the node names inside $items match your actual node names exactly\nconst newLeads = $items(\"Merge\"); \nconst existingLeads = $items(\"Scraped Leads\");\n\n// 2. Function to clean URLs (removes http, https, www, and trailing slash)\nfunction cleanUrl(url) {\n  if (!url) return \"\";\n  return url.toString().toLowerCase()\n    .replace(/^(?:https?:\\/\\/)?(?:www\\.)?/i, \"\") // Remove protocol & www\n    .replace(/\\/$/, \"\") // Remove slash at the end\n    .trim();\n}\n\n// 3. Create a \"Blocklist\" of all websites currently in your Google Sheet\nconst blockedUrls = new Set();\nexistingLeads.forEach(item => {\n  // Check both 'website' (lowercase) and 'Website' (Capitalized) just in case\n  const url = item.json.website || item.json.Website;\n  if (url) {\n    blockedUrls.add(cleanUrl(url));\n  }\n});\n\n// 4. Filter the New Leads\n// Only keep leads whose URL is NOT in the blocked list\nconst uniqueLeads = newLeads.filter(item => {\n  const url = item.json.website;\n  \n  // If lead has no website, we decide to KEEP it (or return false to drop it)\n  if (!url) return false; \n\n  const normalized = cleanUrl(url);\n  \n  // Return true if it is NOT in the blocklist (Passes the filter)\n  return !blockedUrls.has(normalized);\n});\n\nreturn uniqueLeads;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        672
+      ],
+      "id": "c7c3ef53-7b35-4629-9eba-8f2354303193",
+      "name": "Remove Duplicates",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        208,
+        672
+      ],
+      "id": "28a52975-3e70-4ec0-aad5-e806a0cd0853",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.output.website }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "html_content"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1408,
+        464
+      ],
+      "id": "cd4ce717-78ed-4542-a76b-d02877bd3847",
+      "name": "Gmail  collector"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mjiSjd7W0NybruAS3rEL_NMmERtCkInGbupTHVQ204U",
+          "mode": "list",
+          "cachedResultName": "Scrap Datas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mjiSjd7W0NybruAS3rEL_NMmERtCkInGbupTHVQ204U/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mjiSjd7W0NybruAS3rEL_NMmERtCkInGbupTHVQ204U/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "f238c1b8-9305-4d7a-b7f0-a7f5bc7e8c14",
+      "name": "Scraped Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        640,
+        368
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DkamS5rJDLgd8i9y",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mjiSjd7W0NybruAS3rEL_NMmERtCkInGbupTHVQ204U",
+          "mode": "list",
+          "cachedResultName": "Scrap Datas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mjiSjd7W0NybruAS3rEL_NMmERtCkInGbupTHVQ204U/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mjiSjd7W0NybruAS3rEL_NMmERtCkInGbupTHVQ204U/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.data.metadata.title }}",
+            "website": "={{ $json.data.metadata.ogUrl }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1168,
+        992
+      ],
+      "id": "e7307793-595a-43bf-a292-ef85fc76ac21",
+      "name": "Adding to Scrap Leads",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DkamS5rJDLgd8i9y",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop through every item to ensure we catch the data\nreturn items.map(item => {\n  \n  // 1. Try to find the value in the standard place\n  let experience = item.json.real_user_experience;\n\n  // 2. If undefined, look inside \"metrics\" (sometimes it hides there)\n  if (!experience && item.json.metrics) {\n    experience = item.json.metrics.real_user_experience;\n  }\n\n  // 3. If still undefined, look in nested json (common n8n quirk)\n  if (!experience && item.json.json) {\n    experience = item.json.json.real_user_experience;\n  }\n\n  // 4. Default to \"Unknown\" if it's truly missing\n  if (!experience) {\n    experience = \"Unknown\";\n  }\n\n  // 5. Save it to a clean, easy-to-use field\n  item.json.user_experience = experience;\n\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        848
+      ],
+      "id": "f11e0966-54e5-42c1-a17f-53d9f7fd3c14",
+      "name": "Error Corrector"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "fieldsToMatchString": "url",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1184,
+        704
+      ],
+      "id": "b30d4e55-31f7-4ed6-b963-b5a2a9ce3255",
+      "name": "merge",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "a691a13c-1e99-4d1b-b911-987f8a27bd99",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -272,
+        288
+      ],
+      "id": "1b47f130-ef48-4116-b259-d3453274fdc3",
+      "name": "Webhook",
+      "webhookId": "a691a13c-1e99-4d1b-b911-987f8a27bd99"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2176,
+        560
+      ],
+      "id": "b9647e76-34d9-4008-b01b-1bdf59b93a62",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "62bc168c-4f6c-4521-9a29-c29b072360cc",
+              "name": "output.company_name",
+              "value": "={{ $json.output.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "4ea4c73c-d294-443b-af14-f0c6261f509a",
+              "name": "output.overall_rating",
+              "value": "={{ $json.output.overall_rating }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2000,
+        560
+      ],
+      "id": "f9c40277-4846-4a14-8ddd-c463958dfc08",
+      "name": "Respond"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1392,
+        704
+      ],
+      "id": "65749269-2e7d-4ca5-816f-735e77c9d668",
+      "name": "Loop Over Items"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "nozel.app.n8n.cloud",
+            "user-agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
+            "content-length": "64",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "accept-language": "en-US,en;q=0.9,ml;q=0.8",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "103.70.197.193",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "IN",
+            "cf-ray": "9b889aa1b5052062-BOM",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "origin": "https://leadminer.lovable.app",
+            "priority": "u=1, i",
+            "referer": "https://leadminer.lovable.app/",
+            "sec-ch-ua": "\"Google Chrome\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
+            "sec-ch-ua-mobile": "?1",
+            "sec-ch-ua-platform": "\"Android\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "cross-site",
+            "x-forwarded-for": "103.70.197.193, 162.158.227.47",
+            "x-forwarded-host": "nozel.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-77-7df8c744bc-m6g8r",
+            "x-is-trusted": "yes",
+            "x-real-ip": "103.70.197.193"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "query": "Solar Panel Installation leads in Stuttgart, Germany"
+          },
+          "webhookUrl": "https://nozel.app.n8n.cloud/webhook/a691a13c-1e99-4d1b-b911-987f8a27bd99",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "merge": [
+      {
+        "json": {
+          "success": true,
+          "data": {
+            "markdown": "# Spezialist für Solarenergie Photovoltaik\n\n### Über 1500 PV- Installationen/Montagen innerhalb 20 Jahren!\n\n### Solarstrom - rundum sinnvoll:  ökologisch  wirtschaftlich  zukunftsorientiert\n\n## Überall PV in Baden-Württemberg und Bayern!\n\n## Stuttgart I Alb I Schwarzwald I Bodensee  Oberschwaben I Schwaben I Allgäu I Bayern\n\n## **Standorte:**  **Baienfurt (bei Ravensburg)**  **Stuttgart - Botnang**\n\n### PV-Anlagen für:\n\n### \\- Privathäuser,   \\- Mehrfamilienhäuser,   \\- Industrie,   \\- Landwirtschaft.\n\n### Sie haben ein Dach mit Potential?\n\n### Wir sind Ihr Rund-um-sorglos-Paket!\n\n## **So einfach geht es mit uns:**\n\n### **Kontaktieren Sie uns**\n\n### **Tel.:** [**+49 172 654 99 07**](tel:01726549907) **E-Mail: kontakt@keystone-solar.de**  **Gerne auch per WhatsApp**\n\n### Cookie-Richtlinie\n\nDiese Website verwendet Cookies. Weitere Informationen zu den Cookie-Arten finden sich unter den jeweiligen Kategorien. Dort lassen sich auch einzelne Cookies aktivieren. Die Cookie-Einstellungen können jederzeit über den Link im Footer dieser Website angepasst werden.\n\nMehr anzeigen\n\n[Impressum](https://www.keystone-solar.de/impressum/) [Datenschutz](https://www.keystone-solar.de/datenschutz/)\n\nUnbedingt erforderlich\n\nPerformance\n\nAlle akzeptieren\n\nAlle ablehnen\n\nNur Auswahl akzeptieren",
+            "screenshot": "https://storage.googleapis.com/firecrawl-scrape-media/screenshot-3b93b5c4-58a3-4ad4-890d-b0afd2bb60f6.png?GoogleAccessId=scrape-bucket-accessor%40firecrawl.iam.gserviceaccount.com&Expires=1768112165&Signature=ki%2FneGan0RJDaeu6tLiwJVXZ%2FOWHmk96wOtf9mnkF7Ew8z0gLEkIqS1IhIod5IcGFUkf3cx4pmFU3zEmh928l6Pg80OkeqObRlOEWxALvcT72yFxOx%2BeUa6J%2BQIclIsfz5KOfCXkm5SiB7ozR8Ys9JO76B08VNoGRLA5xrLWIPJlv%2ByhKhDV9wvDkenmvORLGPdCxsblvESgoca%2BRvsmXH5fpy5xOh8mVe5OGP3%2FKnhv%2Bfxo3zqtOvFCSf9AOQz%2Fr402M%2BN9dsxcJFIGgeT%2BmsST9bFjQIEB8ozTWMZzn4QQdAUwGdVq4nUhX5wmZch2VUM1xkJfylLQx6bYoPYnmw%3D%3D",
+            "metadata": {
+              "google-site-verification": "3kR9urtkIOpWMEj0zj7zuhvdBF_CdM1lpzv0ey0EbiI",
+              "description": "Solarstrom - rundum sinnvoll: ökologisch wirtschaftlich zukunftsorientiert",
+              "og:image:width": "1200",
+              "og:image:height": "630",
+              "og:image": "https://storage.e.jimdo.com/cdn-cgi/image/quality=85,fit=crop,format=auto,width=1200,height=630/image/190084285/122fc3cd-1cc3-4662-89bf-47bd649d2b4e.vibe.jpg",
+              "generator": "Jimdo Dolphin",
+              "viewport": "width=device-width, initial-scale=1",
+              "robots": "index, follow, archive",
+              "ogDescription": "Solarstrom - rundum sinnvoll: ökologisch wirtschaftlich zukunftsorientiert",
+              "og:description": "Solarstrom - rundum sinnvoll: ökologisch wirtschaftlich zukunftsorientiert",
+              "ogTitle": "Photovoltaik Spezialist | Keystone",
+              "ogImage": "https://storage.e.jimdo.com/cdn-cgi/image/quality=85,fit=crop,format=auto,width=1200,height=630/image/190084285/122fc3cd-1cc3-4662-89bf-47bd649d2b4e.vibe.jpg",
+              "format-detection": "telephone=no",
+              "og:type": "website",
+              "title": "Photovoltaik Spezialist | Keystone",
+              "og:title": "Photovoltaik Spezialist | Keystone",
+              "language": "de",
+              "ogSiteName": "Keystone",
+              "twitter:card": "summary_large_image",
+              "og:site_name": "Keystone",
+              "favicon": "https://www.keystone-solar.de/",
+              "scrapeId": "019b87a5-fa08-7707-9142-46ae719373bb",
+              "sourceURL": "https://www.keystone-solar.de/",
+              "url": "https://www.keystone-solar.de/",
+              "statusCode": 200,
+              "contentType": "text/html; charset=utf-8",
+              "timezone": "America/New_York",
+              "proxyUsed": "basic",
+              "cacheState": "miss",
+              "indexId": "1a7f0409-3b64-42b2-b821-ed70c7a14496",
+              "creditsUsed": 1,
+              "concurrencyLimited": false
+            }
+          },
+          "url": "https://www.keystone-solar.de/",
+          "mobile_performance_score": 72,
+          "metrics": {
+            "first_contentful_paint": "1.8 s",
+            "largest_contentful_paint": "8.5 s",
+            "total_blocking_time": "110 ms",
+            "cumulative_layout_shift": "0.003",
+            "speed_index": "3.8 s"
+          },
+          "user_experience": "Unknown"
+        },
+        "binary": {},
+        "pairedItem": [
+          {
+            "item": 0
+          },
+          {
+            "item": 0,
+            "input": 1
+          }
+        ]
+      },
+      {
+        "json": {
+          "success": true,
+          "data": {
+            "markdown": "# enerix Stuttgart – Photovoltaik & Stromspeicher\n\nUnabhängig. Nachhaltig. Maßgeschneidert. – Mit enerix Stuttgart und unseren Photovoltaik-Lösungen sicherst du dir deine eigene Energiezukunft und senkst dauerhaft deine Stromkosten\n\n[Jetzt Angebot einholen](https://www.enerix.de/standorte/enerix-stuttgart/#beratung)\n\nSchulstrasse 2\n\n70736 Fellbach\n\n[0711 906 589 48](tel:0711 906 589 48)\n\n[stuttgart@enerix.de](mailto:stuttgart@enerix.de)\n\n![Eine Photovoltaikanlage auf einem Haus in Stuttgart. Die Familie schaut aus einem Dachfenster.](https://www.enerix.de/wp-content/uploads/2024/06/photovoltaik-stuttgart-hero.jpg)\n\n![Photovoltaik Installateure von enerix Stuttgart installieren Solarmodule auf einem Hausdach](https://www.enerix.de/wp-content/uploads/2024/06/photovoltaik-enerix-stuttgart.jpg)\n\n**WILLKOMMEN BEI ENERIX** **STUTTGART**\n\n## Photovoltaik in Stuttgart – Regional, fair und effizient\n\nenerix Stuttgart ist dein **Partner vor Ort**, wenn es um **Photovoltaik-Komplettlösungen** geht. Wir bieten dir eine **schnelle Umsetzung**, klare Preise und eine **persönliche Beratung bei dir zuhause**. Mit unserem Rundum-Service kannst du nicht nur **Stromkosten senken**, sondern auch von attraktiven **Förderungen profitieren**. Verlass dich auf unsere Erfahrung und starte deine nachhaltige Zukunft!\n\n- **Persönliche Beratung vor Ort** – Maßgeschneiderte Lösungen direkt bei dir zu Hause\n- **Alles aus einer Hand** – Von der Beratung über die Planung bis zur Installation\n- **Planung, die sich auszahlt** – Perfekt abgestimmt auf deine Bedürfnisse und dein Budget\n\n[Jetzt Angebot einholen](https://www.enerix.de/standorte/enerix-stuttgart/#beratung)\n\n**Maßgeschneiderte Lösungen für DICH**\n\n## Jetzt kostenloses Angebot anfordern\n\n- Beratung durch TÜV-zertifizierte Experten\n- Maßgeschneidertes Angebot für maximale Ersparnis\n- Ehrliche Beratung zur Wirtschaftlichkeit & Finanzierung\n\n![harald salefsky](https://www.enerix.de/wp-content/uploads/2025/01/harald-salefsky.png)\n\n### _„Mein Team und ich begleiten dich von der Beratung bis zur fertigen Anlage – für eine maßgeschneiderte und unabhängige Energieversorgung.“_\n\nHarald Salefsky – Geschäftsführer enerix Stuttgart\n\n![siegel formulare](https://www.enerix.de/wp-content/uploads/2025/01/siegel-formulare.png)\n\nForm\n\n**Deine kostenlose Beratung beginnt hier**\n\nStarte mit deiner Anfrage – im ersten Schritt benötigen wir deinen Namen und deine E-Mail-Adresse.\n\nVorname\\*\n\nNachname\\*\n\nDeine E-Mail Adresse\\*\n\n1/3\n\nWeiter\n\n**Damit wir deine Beratung optimal vorbereiten können**\n\nMit deiner Adresse können wir prüfen, welche Lösungen für dich infrage kommen und bereits eine erste Einschätzung vornehmen. So können wir die Beratung gezielt auf deine Bedürfnisse abstimmen und dir passende Möglichkeiten für dein Zuhause oder Unternehmen aufzeigen.\n\nStraße + Hausnummer\\*\n\nPostleitzahl\\*\n\nStadt\\*\n\nTelefonnummer\\*\n\n🇩🇪\n\n- 🇦🇫 Afghanistan (‫افغانستان‬‎) +93\n- 🇦🇱 Albania (Shqipëri) +355\n- 🇩🇿 Algeria (‫الجزائر‬‎) +213\n- 🇦🇸 American Samoa +1684\n- 🇦🇩 Andorra +376\n- 🇦🇴 Angola +244\n- 🇦🇮 Anguilla +1264\n- 🇦🇬 Antigua and Barbuda +1268\n- 🇦🇷 Argentina +54\n- 🇦🇲 Armenia (Հայաստան) +374\n- 🇦🇼 Aruba +297\n- 🇦🇺 Australia +61\n- 🇦🇹 Austria (Österreich) +43\n- 🇦🇿 Azerbaijan (Azərbaycan) +994\n- 🇧🇸 Bahamas +1242\n- 🇧🇭 Bahrain (‫البحرين‬‎) +973\n- 🇧🇩 Bangladesh (বাংলাদেশ) +880\n- 🇧🇧 Barbados +1246\n- 🇧🇾 Belarus (Беларусь) +375\n- 🇧🇪 Belgium (België) +32\n- 🇧🇿 Belize +501\n- 🇧🇯 Benin (Bénin) +229\n- 🇧🇲 Bermuda +1441\n- 🇧🇹 Bhutan (འབྲུག) +975\n- 🇧🇴 Bolivia +591\n- 🇧🇦 Bosnia and Herzegovina (Босна и Херцеговина) +387\n- 🇧🇼 Botswana +267\n- 🇧🇷 Brazil (Brasil) +55\n- 🇮🇴 British Indian Ocean Territory +246\n- 🇻🇬 British Virgin Islands +1284\n- 🇧🇳 Brunei +673\n- 🇧🇬 Bulgaria (България) +359\n- 🇧🇫 Burkina Faso +226\n- 🇧🇮 Burundi (Uburundi) +257\n- 🇰🇭 Cambodia (កម្ពុជា) +855\n- 🇨🇲 Cameroon (Cameroun) +237\n- 🇨🇦 Canada +1\n- 🇨🇻 Cape Verde (Kabu Verdi) +238\n- 🇧🇶 Caribbean Netherlands +599\n- 🇰🇾 Cayman Islands +1345\n- 🇨🇫 Central African Republic (République centrafricaine) +236\n- 🇹🇩 Chad (Tchad) +235\n- 🇨🇱 Chile +56\n- 🇨🇳 China (中国) +86\n- 🇨🇴 Colombia +57\n- 🇰🇲 Comoros (‫جزر القمر‬‎) +269\n- 🇨🇩 Congo (DRC) (Jamhuri ya Kidemokrasia ya Kongo) +243\n- 🇨🇬 Congo (Republic) (Congo-Brazzaville) +242\n- 🇨🇰 Cook Islands +682\n- 🇨🇷 Costa Rica +506\n- 🇨🇮 Côte d’Ivoire +225\n- 🇭🇷 Croatia (Hrvatska) +385\n- 🇨🇺 Cuba +53\n- 🇨🇼 Curaçao +599\n- 🇨🇾 Cyprus (Κύπρος) +357\n- 🇨🇿 Czech Republic (Česká republika) +420\n- 🇩🇰 Denmark (Danmark) +45\n- 🇩🇯 Djibouti +253\n- 🇩🇲 Dominica +1767\n- 🇩🇴 Dominican Republic (República Dominicana) +1\n- 🇪🇨 Ecuador +593\n- 🇪🇬 Egypt (‫مصر‬‎) +20\n- 🇸🇻 El Salvador +503\n- 🇬🇶 Equatorial Guinea (Guinea Ecuatorial) +240\n- 🇪🇷 Eritrea +291\n- 🇪🇪 Estonia (Eesti) +372\n- 🇪🇹 Ethiopia +251\n- 🇫🇰 Falkland Islands (Islas Malvinas) +500\n- 🇫🇴 Faroe Islands (Føroyar) +298\n- 🇫🇯 Fiji +679\n- 🇫🇮 Finland (Suomi) +358\n- 🇫🇷 France +33\n- 🇬🇫 French Guiana (Guyane française) +594\n- 🇵🇫 French Polynesia (Polynésie française) +689\n- 🇬🇦 Gabon +241\n- 🇬🇲 Gambia +220\n- 🇬🇪 Georgia (საქართველო) +995\n- 🇩🇪 Germany (Deutschland) +49\n- 🇬🇭 Ghana (Gaana) +233\n- 🇬🇮 Gibraltar +350\n- 🇬🇷 Greece (Ελλάδα) +30\n- 🇬🇱 Greenland (Kalaallit Nunaat) +299\n- 🇬🇩 Grenada +1473\n- 🇬🇵 Guadeloupe +590\n- 🇬🇺 Guam +1671\n- 🇬🇹 Guatemala +502\n- 🇬🇳 Guinea (Guinée) +224\n- 🇬🇼 Guinea-Bissau (Guiné Bissau) +245\n- 🇬🇾 Guyana +592\n- 🇭🇹 Haiti +509\n- 🇭🇳 Honduras +504\n- 🇭🇰 Hong Kong (香港) +852\n- 🇭🇺 Hungary (Magyarország) +36\n- 🇮🇸 Iceland (Ísland) +354\n- 🇮🇳 India (भारत) +91\n- 🇮🇩 Indonesia +62\n- 🇮🇷 Iran (‫ایران‬‎) +98\n- 🇮🇶 Iraq (‫العراق‬‎) +964\n- 🇮🇪 Ireland +353\n- 🇮🇱 Israel (‫ישראל‬‎) +972\n- 🇮🇹 Italy (Italia) +39\n- 🇯🇲 Jamaica +1876\n- 🇯🇵 Japan (日本) +81\n- 🇯🇴 Jordan (‫الأردن‬‎) +962\n- 🇰🇿 Kazakhstan (Казахстан) +7\n- 🇰🇪 Kenya +254\n- 🇰🇮 Kiribati +686\n- 🇽🇰 Kosovo +383\n- 🇰🇼 Kuwait (‫الكويت‬‎) +965\n- 🇰🇬 Kyrgyzstan (Кыргызстан) +996\n- 🇱🇦 Laos (ລາວ) +856\n- 🇱🇻 Latvia (Latvija) +371\n- 🇱🇧 Lebanon (‫لبنان‬‎) +961\n- 🇱🇸 Lesotho +266\n- 🇱🇷 Liberia +231\n- 🇱🇾 Libya (‫ليبيا‬‎) +218\n- 🇱🇮 Liechtenstein +423\n- 🇱🇹 Lithuania (Lietuva) +370\n- 🇱🇺 Luxembourg +352\n- 🇲🇴 Macau (澳門) +853\n- 🇲🇰 Macedonia (FYROM) (Македонија) +389\n- 🇲🇬 Madagascar (Madagasikara) +261\n- 🇲🇼 Malawi +265\n- 🇲🇾 Malaysia +60\n- 🇲🇻 Maldives +960\n- 🇲🇱 Mali +223\n- 🇲🇹 Malta +356\n- 🇲🇭 Marshall Islands +692\n- 🇲🇶 Martinique +596\n- 🇲🇷 Mauritania (‫موريتانيا‬‎) +222\n- 🇲🇺 Mauritius (Moris) +230\n- 🇲🇽 Mexico (México) +52\n- 🇫🇲 Micronesia +691\n- 🇲🇩 Moldova (Republica Moldova) +373\n- 🇲🇨 Monaco +377\n- 🇲🇳 Mongolia (Монгол) +976\n- 🇲🇪 Montenegro (Crna Gora) +382\n- 🇲🇸 Montserrat +1664\n- 🇲🇦 Morocco (‫المغرب‬‎) +212\n- 🇲🇿 Mozambique (Moçambique) +258\n- 🇲🇲 Myanmar (Burma) (မြန်မာ) +95\n- 🇳🇦 Namibia (Namibië) +264\n- 🇳🇷 Nauru +674\n- 🇳🇵 Nepal (नेपाल) +977\n- 🇳🇱 Netherlands (Nederland) +31\n- 🇳🇨 New Caledonia (Nouvelle-Calédonie) +687\n- 🇳🇿 New Zealand +64\n- 🇳🇮 Nicaragua +505\n- 🇳🇪 Niger (Nijar) +227\n- 🇳🇬 Nigeria +234\n- 🇳🇺 Niue +683\n- 🇳🇫 Norfolk Island +672\n- 🇰🇵 North Korea (조선 민주주의 인민 공화국) +850\n- 🇲🇵 Northern Mariana Islands +1670\n- 🇳🇴 Norway (Norge) +47\n- 🇴🇲 Oman (‫عُمان‬‎) +968\n- 🇵🇰 Pakistan (‫پاکستان‬‎) +92\n- 🇵🇼 Palau +680\n- 🇵🇸 Palestine (‫فلسطين‬‎) +970\n- 🇵🇦 Panama (Panamá) +507\n- 🇵🇬 Papua New Guinea +675\n- 🇵🇾 Paraguay +595\n- 🇵🇪 Peru (Perú) +51\n- 🇵🇭 Philippines +63\n- 🇵🇱 Poland (Polska) +48\n- 🇵🇹 Portugal +351\n- 🇵🇷 Puerto Rico +1\n- 🇶🇦 Qatar (‫قطر‬‎) +974\n- 🇷🇪 Réunion (La Réunion) +262\n- 🇷🇴 Romania (România) +40\n- 🇷🇺 Russia (Россия) +7\n- 🇷🇼 Rwanda +250\n- 🇧🇱 Saint Barthélemy (Saint-Barthélemy) +590\n- 🇸🇭 Saint Helena +290\n- 🇰🇳 Saint Kitts and Nevis +1869\n- 🇱🇨 Saint Lucia +1758\n- 🇲🇫 Saint Martin (Saint-Martin (partie française)) +590\n- 🇵🇲 Saint Pierre and Miquelon (Saint-Pierre-et-Miquelon) +508\n- 🇻🇨 Saint Vincent and the Grenadines +1784\n- 🇼🇸 Samoa +685\n- 🇸🇲 San Marino +378\n- 🇸🇹 São Tomé and Príncipe (São Tomé e Príncipe) +239\n- 🇸🇦 Saudi Arabia (‫المملكة العربية السعودية‬‎) +966\n- 🇸🇳 Senegal (Sénégal) +221\n- 🇷🇸 Serbia (Србија) +381\n- 🇸🇨 Seychelles +248\n- 🇸🇱 Sierra Leone +232\n- 🇸🇬 Singapore +65\n- 🇸🇽 Sint Maarten +1721\n- 🇸🇰 Slovakia (Slovensko) +421\n- 🇸🇮 Slovenia (Slovenija) +386\n- 🇸🇧 Solomon Islands +677\n- 🇸🇴 Somalia (Soomaaliya) +252\n- 🇿🇦 South Africa +27\n- 🇰🇷 South Korea (대한민국) +82\n- 🇸🇸 South Sudan (‫جنوب السودان‬‎) +211\n- 🇪🇸 Spain (España) +34\n- 🇱🇰 Sri Lanka (ශ්‍රී ලංකාව) +94\n- 🇸🇩 Sudan (‫السودان‬‎) +249\n- 🇸🇷 Suriname +597\n- 🇸🇿 Swaziland +268\n- 🇸🇪 Sweden (Sverige) +46\n- 🇨🇭 Switzerland (Schweiz) +41\n- 🇸🇾 Syria (‫سوريا‬‎) +963\n- 🇹🇼 Taiwan (台灣) +886\n- 🇹🇯 Tajikistan +992\n- 🇹🇿 Tanzania +255\n- 🇹🇭 Thailand (ไทย) +66\n- 🇹🇱 Timor-Leste +670\n- 🇹🇬 Togo +228\n- 🇹🇰 Tokelau +690\n- 🇹🇴 Tonga +676\n- 🇹🇹 Trinidad and Tobago +1868\n- 🇹🇳 Tunisia (‫تونس‬‎) +216\n- 🇹🇷 Turkey (Türkiye) +90\n- 🇹🇲 Turkmenistan +993\n- 🇹🇨 Turks and Caicos Islands +1649\n- 🇹🇻 Tuvalu +688\n- 🇻🇮 U.S. Virgin Islands +1340\n- 🇺🇬 Uganda +256\n- 🇺🇦 Ukraine (Україна) +380\n- 🇦🇪 United Arab Emirates (‫الإمارات العربية المتحدة‬‎) +971\n- 🇬🇧 United Kingdom +44\n- 🇺🇸 United States +1\n- 🇺🇾 Uruguay +598\n- 🇺🇿 Uzbekistan (Oʻzbekiston) +998\n- 🇻🇺 Vanuatu +678\n- 🇻🇦 Vatican City (Città del Vaticano) +39\n- 🇻🇪 Venezuela +58\n- 🇻🇳 Vietnam (Việt Nam) +84\n- 🇼🇫 Wallis and Futuna +681\n- 🇾🇪 Yemen (‫اليمن‬‎) +967\n- 🇿🇲 Zambia +260\n- 🇿🇼 Zimbabwe +263\n\n1/3\n\nZurückWeiter\n\n**Fast geschafft – dein Beratungsgespräch wartet auf dich!**\n\nTeile uns hier gerne dein Anliegen oder besondere Wünsche für die Beratung mit – so können wir noch gezielter auf deine Fragen eingehen. Deine Daten sind bei uns sicher und werden ausschließlich zur Bearbeitung deiner Anfrage verwendet. Wir freuen uns darauf, dich bald zu beraten!\n\nDein Anliegen oder Interesse\n\nBeschreibe dein Anliegen (z.B. Beratung zu einer PV-Anlage)\n\nenerix schützt deine Privatsphäre und nutzt deine Daten nur zur Verwaltung deines Kontos und der angeforderten Leistungen. Gelegentlich informieren wir dich über relevante Produkte und Inhalte.\n\nIch stimme zu, weitere Informationen von enerix zu erhalten.\n\nDu kannst dich jederzeit abmelden. Mehr über unsere Datenschutzverfahren und den Schutz deiner Privatsphäre findest du in unserer [Datenschutzrichtlinie.](https://www.enerix.de/datenschutz/ \"Datenschutzrichtlinie.\")\n\nMit dem Absenden des Formulars stimmst du der Speicherung und Verarbeitung deiner Daten durch enerix zu, um die Inhalte bereitzustellen.\n\n1/3\n\nZurückSenden\n\n**Unser Service**\n\n## Photovoltaik komplett aus einer Hand in Stuttgart\n\n- **Persönliche Beratung**\n\n![Ein enerix Fachberater schüttelt einem Kunden freundlich die Hand. Im Hintergrund sind Solarmodule zu sehen.](https://www.enerix.de/wp-content/uploads/2025/04/240327_enerix_Beratung_5_bearbeitet-1024x683.jpg)\n\nWir beraten dich individuell – telefonisch, in unseren Showrooms oder direkt bei dir zu Hause. Wir nehmen uns Zeit für deine Fragen, Ziele und **Fördermöglichkeiten** – und begleiten dich bis zur Entscheidung.\n\n- **Maßgeschneiderte Planung**\n\n![enerix Fachplaner besprechen eine maßgeschneiderte Photovoltaikplanung in einem modernen Büro](https://www.enerix.de/wp-content/uploads/2025/04/enerix-produkt-planung.jpg)\n\nJede Immobilie stellt andere Anforderungen – ob beim Energiebedarf, beim Dach oder bei der Technik. **Wir planen deine Photovoltaikanlage passgenau**, mit Blick auf das, was sich für dich langfristig lohnt und wirklich zählt.\n\n- **Installation und Montage**\n\n![Ein Monteur im enerix T-Shirt befestigt Dachhaken auf einem Dach. Im Hintergrund ist ein Gerüst zu sehen.](https://www.enerix.de/wp-content/uploads/2024/09/enerix-photovoltaik-waermepumpe-dachmontage.jpg)\n\nUnsere geschulten Montageteams installieren deine Anlage präzise, sauber und zuverlässig. Du profitierst von eingespielten Abläufen, hoher Handwerksqualität und einer Umsetzung, die funktioniert – **ohne Aufwand für dich**.\n\n**HIER SIND WIR FÜR DICH DA**\n\n## Wo wir in Stuttgart und Umgebung tätig sind\n\nWir sind für unsere Kunden im Großraum Stuttgart tätig, Fellbach im Norden und Winterbach im Süden und zwischen Möhringen im Westen und Altbach im Osten.\n\nenerix Stuttgart-Ost - Google My Maps\n\nOpen full screen to view more\n\n![](https://lh3.googleusercontent.com/a-/ALV-UjVYcx9Cn0XVRfGBI8xiuW-BZy0-_VO9lDKBTxcqXZ49id8D47o=s72-p)\n\nenerix Stuttgart-Ost\n\nenerix\n\nCollapse map legend\n\nMap details\n\nCopy map\n\nPrint map\n\nZoom to viewport\n\nEmbed map\n\nDownload KML\n\nView map in Google Earth\n\n9,643 views\n\nPublished on June 18, 2024\n\nenerix Stuttgart-Ost Einzugsgebiet\n\n![](https://mt.googleapis.com/vt/icon/name=icons/onion/SHARED-mymaps-pin-container-bg_4x.png,icons/onion/SHARED-mymaps-pin-container_4x.png,icons/onion/1899-blank-shape_pin_4x.png&highlight=ff000000,A52714&scale=2.0)\n\nAll items\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\n70327 Stuttgart\n\n70329 Stuttgart\n\n70184 Stuttgart-Ost\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\n70180 Stuttgart-Süd\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\n70806 Kornwestheim\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\n71638 Ludwigsburg\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nUntitled\n\nenerix Stuttgart-Ost - Standorte\n\n![](https://mt.googleapis.com/vt/icon/name=icons/onion/SHARED-mymaps-pin-container-bg_4x.png,icons/onion/SHARED-mymaps-pin-container_4x.png,icons/onion/1899-blank-shape_pin_4x.png&highlight=ff000000,097138&scale=2.0)\n\nAll items\n\nenerix Stuttgart-Ost - Photovoltaik & Stromspeicher\n\nenerix Stuttgart-Ost-Photovoltaik&Stromspeicher Standort Weinstadt\n\nMade with Google My Maps\n\nNo results\n\nSearch this map\n\nMove map to\n\nFrom your map\n\n[show all on map](https://www.google.com/maps/d/embed?mid=1QhmrDCtF31YJRPHL-s4bHXJuJhyfntg&ehbc=2E312F&noprof=1&ll=0%2C0&z=9#)\n\nFrom Google\n\n![](https://mt.googleapis.com/vt/icon/name=icons/onion/SHARED-mymaps-pin-container-bg_4x.png,icons/onion/SHARED-mymaps-pin-container_4x.png,icons/onion/1899-blank-shape_pin_4x.png&highlight=ff000000,097138&scale=2.0)\n\n![](https://mt.googleapis.com/vt/icon/name=icons/onion/SHARED-mymaps-pin-container-bg_4x.png,icons/onion/SHARED-mymaps-pin-container_4x.png,icons/onion/1899-blank-shape_pin_4x.png&highlight=ff000000,097138&scale=2.0)\n\n![](https://maps.googleapis.com/maps/vt?pb=!1m5!1m4!1i9!2i269!3i176!4i256!2m3!1e0!2sm!3i761524486!3m13!2sen-US!3sUS!5e18!12m5!1e68!2m2!1sset!2sRoadmap!4e2!12m3!1e37!2m1!1ssmartmaps!4e0!5m1!1e3!23i46991212!23i47054750!23i47083502&client=google-maps-pro&token=81807)\n\n![](https://maps.googleapis.com/maps/vt?pb=!1m5!1m4!1i9!2i268!3i176!4i256!2m3!1e0!2sm!3i761524486!3m13!2sen-US!3sUS!5e18!12m5!1e68!2m2!1sset!2sRoadmap!4e2!12m3!1e37!2m1!1ssmartmaps!4e0!5m1!1e3!23i46991212!23i47054750!23i47083502&client=google-maps-pro&token=53206)\n\n![](https://maps.googleapis.com/maps/api/js/StaticMapService.GetMapImage?1m2&1i68569&2i44842&2e1&3u9&4m2&1u708&2u540&5m6&1e0&5sen-US&6sus&10b1&12b1&14i47083502&8e1&client=google-maps-pro&token=15204)\n\n![](https://maps.gstatic.com/mapfiles/transparent.png)\n\n![](https://maps.gstatic.com/mapfiles/transparent.png)\n\n![](https://maps.gstatic.com/mapfiles/undo_poly.png)\n\nShare via Facebook\n\nShare via Twitter\n\nShare via email\n\nEmbed on my site\n\nSign in\n\n![Map owner profile photo](https://lh3.googleusercontent.com/a-/ALV-UjVYcx9Cn0XVRfGBI8xiuW-BZy0-_VO9lDKBTxcqXZ49id8D47o=s72-p)\n\nenerix Stuttgart-Ost\n\nenerix\n\n[About](https://support.google.com/mymaps/answer/3024454?hl=en&amp;ref_topic=3188329)This map was made with Google My Maps. [Create your own.](https://support.google.com/mymaps/answer/3024454?hl=en&amp;ref_topic=3188329)\n\n9,643 views\n\nMade with Google My Maps\n\nenerix Stuttgart-Ost\n\n- Map data ©2026 GeoBasis-DE/BKG (©2009), Google\n- [Terms](https://www.google.com/intl/en_US/help/terms_maps.html)\n\nThis map was created by a user. [Learn how to create your own.](https://support.google.com/mymaps/answer/3024454?hl=en&amp;ref_topic=3188329)\n\nManage account\n\nCreate new map\n\nOpen map\n\nShared with you\n\nHelp\n\nFeedback\n\nReport inappropriate content\n\nReport abusive content\n\nReport legal issue\n\nGoogle Drive\n\nStuttgart\n\nWaiblingen\n\nFellbach\n\nLudwigsburg\n\nWeinstadt\n\nEsslingen\n\nKernen im Remstal\n\nKornwestheim\n\nKorntal-Münchingen\n\nVaihingen\n\nMöhringen\n\nAltbach\n\nWeilimdorf\n\nAichwald\n\nBaltmannsweiler\n\nWinterbach\n\n**Photovoltaik in Stuttgart**\n\n## Häufig gestellte Fragen\n\n### Wie groß sollte eine Photovoltaikanlage in Stuttgart sein?\n\nEine pauschale Antwort auf die **ideale Größe gibt es nicht** – denn die perfekte Photovoltaikanlage ist individuell auf dich und deine Bedürfnisse abgestimmt. Entscheidend sind unter anderem die verfügbare Dachfläche, dein Strombedarf und wie viel Solarstrom du erzeugen möchtest. Viele Hausbesitzer in Stuttgart setzen auf Anlagen mit einer **Leistung zwischen 5 und 15 Kilowatt-Peak**, um ihren Energieverbrauch effizient zu decken und langfristig Stromkosten zu sparen.\n\n### Was kostet eine Photovoltaikanlage (ohne Speicher) in Stuttgart 2025?\n\nDie Kosten für eine Photovoltaikanlage ohne Speicher liegen im Jahr 2025 in Stuttgart typischerweise zwischen **1.200 und 2.000 Euro pro Kilowattpeak (kWp)**. Der genaue Preis hängt von verschiedenen Faktoren ab, wie der Größe der Anlage, der Dachbeschaffenheit und den verwendeten Modulen.\n\n**Wichtig zu wissen:**\n\nJe größer die Anlage, desto günstiger wird häufig der Preis pro kWp, da Fixkosten wie Gerüst oder Installation besser verteilt werden können. Zudem profitierst du in Stuttgart von attraktiven Förderprogrammen, die die Investition noch lohnenswerter machen.\n\nMöchtest du eine individuelle Kalkulation? [Dann nimm gerne Kontakt mit uns auf!](https://www.enerix.de/standorte/enerix-stuttgart/#beratung)\n\n### Was kostet eine Solaranlage mit Speicher für ein Haus in Stuttgart?\n\nDie Kosten für eine Solaranlage mit Speicher liegen in Stuttgart im Jahr 2025 zwischen **1.800 und 2.500 Euro pro Kilowattstunde (kWh) Speicherkapazität**.\n\n**Was beeinflusst die Kosten?**\n\nDer endgültige Preis hängt von der Größe der Photovoltaikanlage, der gewünschten Speicherkapazität und der Qualität der Komponenten ab. Größere Speicher sind oft günstiger pro kWh und bieten mehr Unabhängigkeit vom Stromnetz.\n\n**Unser Tipp:**\n\nNutze [**staatliche Förderprogramme**](https://www.enerix.de/ratgeber/photovoltaik-foerderung/) und Zuschüsse, um die Investitionskosten zu senken. Wir beraten dich gerne zu den Möglichkeiten in Stuttgart und erstellen ein maßgeschneidertes Angebot für deine Solaranlage mit Speicher.\n\n### Wie lange dauert die Installation einer Photovoltaikanlage in Stuttgart?\n\n**Die Installation deiner Photovoltaikanlage dauert in der Regel etwa 2 Monate.**\n\nNach deiner Beauftragung starten wir sofort mit der maßgeschneiderten Planung, die genau auf deine Bedürfnisse und dein Zuhause abgestimmt ist. Die Montage auf dem Dach selbst ist meist in wenigen Tagen abgeschlossen. Je nach Genehmigungen und Netzanschluss kann der gesamte Prozess jedoch **6 bis 8 Wochen** in Anspruch nehmen. Wir begleiten dich dabei Schritt für Schritt und sorgen dafür, dass alles reibungslos abläuft.\n\n### Gibt es 2025 noch Fördermöglichkeiten für Photovoltaikanlagen in Stuttgart?\n\nJa, auch im Jahr **2025** gibt es in Stuttgart attraktive Fördermöglichkeiten für Photovoltaikanlagen! Mit der **Solaroffensive Stuttgart** unterstützt die Stadt den Ausbau von Solarenergie durch finanzielle Zuschüsse, die dir helfen, die Kosten deiner Anlage zu senken.\n\nAlle aktuellen Informationen zu den Förderprogrammen im Jahr **2025** und wie du davon profitieren kannst, findest du in unserem Blogbeitrag: [**Solaroffensive Stuttgart – Alle Infos zur Förderung**](https://www.enerix.de/blog/solaroffensive-stuttgart/)\n\nWir beraten dich gerne persönlich und unterstützen dich dabei, die passenden Fördermittel für dein Projekt zu beantragen!\n\n### Gibt es 2025 eine Solarpflicht in Stuttgart?\n\nIn Stuttgart und ganz Baden-Württemberg gibt es bereits eine gesetzlich festgelegte Solarpflicht. Diese verpflichtet dazu, Photovoltaikanlagen bei Neubauten von Wohngebäuden sowie gewerblich oder anderweitig genutzten Nichtwohngebäuden zu installieren. Seit dem 01.01.2023 gilt die Solarpflicht zudem auch bei Dachsanierungen. Mit einer eigenen PV-Anlage erfüllst du nicht nur diese Vorgaben, sondern profitierst auch von langfristig niedrigeren Energiekosten und nachhaltiger Stromversorgung.\n\n![Harald Salefsky - enerix Stuttgart](https://www.enerix.de/wp-content/uploads/2024/06/harald-salefsky-stuttgart.jpg)\n\n#### Kontakt\n\n- Schulstraße 2, 70736 Fellbach\n- [stuttgart@enerix.com](mailto:stuttgart@enerix.com)\n- [0711 90658948](https://www.google.com/search?client=firefox-b-d&q=enerix+stuttagrt#)\n\n* * *\n\n#### Öffnungszeiten\n\nMontag\n\nDienstag\n\nMittwoch\n\nDonnerstag\n\nFreitag\n\n8:00 – 17:00\n\n8:00 – 17:00\n\n8:00 – 17:00\n\n8:00 – 17:00\n\n8:00 – 16:00\n\n## Erfolgreiche Projekte im Einsatz\n\n[![Photovoltaikanlage auf einem Hausdach in Ludwigsburg](https://www.enerix.de/wp-content/uploads/2025/02/photovoltaik-ludwigsburg-referenz-2.jpg)\\\\\n\\\\\n**Photovoltaik in Ludwigsburg: Meine smarte Energiezentrale – Eine PV-Anlage der Extraklasse**\\\\\n\\\\\n- Dachart: Satteldach \\\\\n- Leistung: 15,13 kWp \\\\\n- Stromspeicher: 11 kWh \\\\\n- Solarmodule: 34 Stück \\\\\n\\\\\nlies mehr](https://www.enerix.de/projekte/photovoltaik-ludwigsburg-referenz/) [![Photovoltaikanlage auf einem Hausdach in Kernen im Remstal](https://www.enerix.de/wp-content/uploads/2025/02/photovoltaik-kernen-referenz-1-e1739196334673.jpg)\\\\\n\\\\\n**Photovoltaik in Kernen im Remstal: Maximale Unabhängigkeit mit Notstromversorgung**\\\\\n\\\\\n- Dachart: Satteldach \\\\\n- Leistung: 14,8 kWh \\\\\n- Stromspeicher: 15,4 kWh \\\\\n- Solarmodule: 35 Stück \\\\\n\\\\\nlies mehr](https://www.enerix.de/projekte/photovoltaik-kernen-im-remstal-referenz/) [![Photovoltaikanlage auf einem Industriedach in Stuttgart](https://www.enerix.de/wp-content/uploads/2025/02/photovoltaik-stuttgart-referenz.jpg)\\\\\n\\\\\n**Sonnenkraft für die Industrie – Eine nachhaltige Entscheidung in Stuttgart**\\\\\n\\\\\n- Dachart: Flachdach \\\\\n- Leistung: 79,5 kWp \\\\\n- Solarmodule: 212 Stück \\\\\n- Stromspeicher: 12kWh \\\\\n\\\\\nlies mehr](https://www.enerix.de/projekte/photovoltaik-stuttgart-referenz/) [![Photovoltaikanlage auf einem Hausdach in Fellbach](https://www.enerix.de/wp-content/uploads/2025/02/photovoltaik-fellbach-referenz-1-1.jpg)\\\\\n\\\\\n**Photovoltaik in Fellbach: Nachhaltige Energie für die Zukunft**\\\\\n\\\\\n- Leistung: 11,44 kWp \\\\\n- Stromspeicher: 11 kWh \\\\\n- Solarmodule: 26 Stück \\\\\n- Dachart: Satteldach \\\\\n\\\\\nlies mehr](https://www.enerix.de/projekte/photovoltaik-fellbach-referenz/) [![Photovoltaikanlage auf einem Hausdach in Degerloch](https://www.enerix.de/wp-content/uploads/2025/01/photovoltaik-stuttgart-referenz-1.jpg)\\\\\n\\\\\n**Photovoltaik in Degerloch: Dein Weg zu grüner Energie und Unabhängigkeit**\\\\\n\\\\\n- Dachart: Satteldach \\\\\n- Leistung: 8,8 kWp \\\\\n- Stromspeicher: 5,76 kWh \\\\\n- Solarmodule: 22 Stück \\\\\n\\\\\nlies mehr](https://www.enerix.de/projekte/photovoltaik-degerloch-referenz/) [![Photovoltaikanlage auf einem Hausdach in Remseck am Neckar](<Base64-Image-Removed>)\\\\\n\\\\\n**Photovoltaik in Remseck am Neckar: Strom und Sicherheit aus eigener Anlage**\\\\\n\\\\\n- Dachart: Satteldach \\\\\n- Leistung: 12 kWp \\\\\n- Stromspeicher: 8,8 kWh \\\\\n- Solarmodule: 27 Stück \\\\\n\\\\\nlies mehr](https://www.enerix.de/projekte/photovoltaik-remseck-am-neckar-referenz/)\n\n**events**\n\n### Entdecke spannende Veranstaltungen\n\nErfahre alles über Photovoltaik und erneuerbare Energien. Unsere Infoabende bieten Einblicke in aktuelle Trends, praktische Tipps und Hilfe bei der Planung.\n\n[1Jan.![Webinar Pause Thumbnail 2025](https://www.enerix.de/wp-content/uploads/2025/05/Webinar-Pause-Thumbnail-2025-1024x536.jpg)\\\\\n\\\\\nKostenlos\\\\\n\\\\\n**Webinar-Pause – Wir sind bald zurück!** \\\\\n\\\\\nUnsere beliebte Webinar-Reihe macht eine kurze Pause. Ab Januar 2026 geht es weiter mit spannenden Themen rund um Photovoltaik, Stromspeicher und Wärmepumpen. Freuen Sie sich auf Expertenvorträge, attraktive Gewinnspiele und exklusive Einblicke von Top-Herstellern.\\\\\n\\\\\n1.01.2026\\\\\n\\\\\n18:00 Uhr\\\\\n\\\\\nWebinar\\\\\n\\\\\njetzt anmelden](https://www.enerix.de/veranstaltungen/webinar-ems/)\n\nenerix Stuttgart bietet eine große Auswahl an Top-Solarmarken mit höchster Qualität\n\n![rct-power-logo](https://www.enerix.de/wp-content/uploads/2024/12/rct-power-logo.png)\n\n![bauer-solar](https://www.enerix.de/wp-content/uploads/2024/12/bauer-solar-logo.png)\n\n![Fenecon-Logo](https://www.enerix.de/wp-content/uploads/2024/12/fenecon-logo.png)\n\n![Neoom-Logo](https://www.enerix.de/wp-content/uploads/2024/12/neoom-logo.png)\n\n![Aleo Logo](<Base64-Image-Removed>)\n\n![Enphase-Logo](<Base64-Image-Removed>)\n\n![Solar-Fabrik](<Base64-Image-Removed>)\n\n![Logo-Solar-Edge](<Base64-Image-Removed>)\n\n![Heckert-Solar-Logo](<Base64-Image-Removed>)\n\n## Die neuesten Beiträge: Bleib auf dem Laufenden\n\n[![Zwei Monteure von enerix Stuttgart montieren ein Photovoltaikmodul auf einer Unterkonstruktion auf einem grauen Hausdach.](<Base64-Image-Removed>)](https://www.enerix.de/blog/solaroffensive-stuttgart/)\n\n[Lokale Themen](https://www.enerix.de/blog/category/lokale-themen/)\n\n[**Solaroffensive Stuttgart – Jetzt von attraktiven Förderungen profitieren!** \\\\\nProfitiere von der Solaroffensive Stuttgart! Spare Kosten, sichere dir Förderungen und starte mit enerix Stuttgart in eine nachhaltige Energiezukunft – von der Planung bis zur Umsetzung.](https://www.enerix.de/blog/solaroffensive-stuttgart/) [![Lucas Flügel - Presse - enerix](https://www.enerix.de/wp-content/uploads/2024/07/LucasFluegel-150x150.jpg)\\\\\nLucas Flügel30/12/2024・3 Min Lesezeit](https://www.enerix.de/personen/lucas_presse/)\n\n[![energiemanagementsystem](<Base64-Image-Removed>)](https://www.enerix.de/ratgeber/energiemanagementsystem/)\n\n[**Energiemanagementsystem für PV-Anlagen: Tipps und Funktionen** \\\\\nEin Energiemanagementsystem (EMS) optimiert die Nutzung von Solarstrom im Haushalt. Es vernetzt Solaranlagen, Speicher und Verbraucher, um den Eigenverbrauch zu maximieren und Kosten zu senken.](https://www.enerix.de/ratgeber/energiemanagementsystem/) [![SabrinaHeerklotz Autor](https://www.enerix.de/wp-content/uploads/2025/07/SabrinaHeerklotz_Autor-150x150.jpg)\\\\\nSabrina Heerklotz16/07/2024・9 Min Lesezeit](https://www.enerix.de/personen/sabrina_h/)\n\n[![Ein Installateur Montiert ein Photovoltaikmodul auf einem Dach,](<Base64-Image-Removed>)](https://www.enerix.de/ratgeber/photovoltaikanlage/repowering-photovoltaik/)\n\n[**Repowering Photovoltaik: Solaranlage optimieren und Leistung steigern** \\\\\nSteigere die Leistung deiner Solaranlage durch Photovoltaik Repowering! Erfahre, wie du durch den Austausch veralteter Komponenten und die Optimierung deiner Anlage langfristig mehr Ertrag und Energieeffizienz erzielen kannst. Finde heraus, wann Repowering sinnvoll ist, welche Maßnahmen möglich sind und welche Vorteile es für deinen Stromertrag bieten kann.](https://www.enerix.de/ratgeber/photovoltaikanlage/repowering-photovoltaik/) [![Peter Knuth - CEO von enerix](https://www.enerix.de/wp-content/uploads/2024/06/peter-knuth-autor-1-150x150.jpg)\\\\\nPeter Knuth18/07/2024・8 Min Lesezeit](https://www.enerix.de/personen/peter-knuth/)\n\n[![Ein Elektriker von enerix arbeitet in einer Garage und bereitet eine Speichernachrüstung vor.](<Base64-Image-Removed>)](https://www.enerix.de/ratgeber/stromspeicher/stromspeicher-nachruesten-eigenverbrauch-optimieren-sparen/)\n\n[**Stromspeicher nachrüsten: Darauf müssen Eigenheimbesitzer achten** \\\\\nStromspeicher nachrüsten lohnt sich! Entdecke, wie du durch zusätzliche Speicherlösungen deine Energieautarkie steigern und Stromkosten senken kannst.](https://www.enerix.de/ratgeber/stromspeicher/stromspeicher-nachruesten-eigenverbrauch-optimieren-sparen/) [![Lucas Flügel - Presse - enerix](https://www.enerix.de/wp-content/uploads/2024/07/LucasFluegel-150x150.jpg)\\\\\nLucas Flügel25/02/2025・15 Min Lesezeit](https://www.enerix.de/personen/lucas_presse/)\n\n[![Ein Haus mit einer nicht fertiggestellten Photovoltaikanlage. Eine Person sitzt auf der Terrasse und das Gerüst steht immer noch um das Haus herum.](<Base64-Image-Removed>)](https://www.enerix.de/ratgeber/photovoltaik-anbieter/)\n\n[**Wie finde ich einen zuverlässigen Photovoltaik Anbieter?** \\\\\nDie Entscheidung für die Installation einer Solaranlage ist eine langfristige Investition. Aber, den richtigen PV Anbieter zu finden, ist gar nicht so einfach. Wir erklären dir wie du den richtigen Solaranbieter für deine Anlage findest.](https://www.enerix.de/ratgeber/photovoltaik-anbieter/) [![Lucas Flügel - Presse - enerix](<Base64-Image-Removed>)\\\\\nLucas Flügel01/10/2024・21 Min Lesezeit](https://www.enerix.de/personen/lucas_presse/)\n\n[![Wärmepumpe Stromverbrauch](<Base64-Image-Removed>)](https://www.enerix.de/ratgeber/waermepumpe/)\n\n[**Wärmepumpe – Heizen mit erneuerbarer Energie** \\\\\nDie Wärmepumpe heizt effizient mit Umweltenergie. Hier erhältst du alle wichtigen Informationen zur Kosten, Förderungen und Wirtschaftlichkeit.](https://www.enerix.de/ratgeber/waermepumpe/) [![Peter Knuth - CEO von enerix](<Base64-Image-Removed>)\\\\\nPeter Knuth16/12/2024・24 Min Lesezeit](https://www.enerix.de/personen/peter-knuth/)\n\n**BESTENS INFORMIERT**\n\n## Dein Ratgeber für dezentrale Energiesysteme\n\n[![Modernes Einfamilienhaus mit großer Photovoltaikanlage auf dem Dach, kombiniert mit einem Wintergarten und einer Terrasse mit Pool. Die Anlage symbolisiert nachhaltige Energieversorgung und moderne Architektur.](<Base64-Image-Removed>)\\\\\n\\\\\n**Photovoltaikanlagen für Einfamilienhäuser** \\\\\n\\\\\nEntdecke, wie Photovoltaikanlagen dein Zuhause nachhaltiger machen, Stromkosten senken und dir Unabhängigkeit bieten.\\\\\n\\\\\nZum Ratgeber: Photovoltaikanlagen](https://www.enerix.de/photovoltaikanlage/) [![Eine Photovoltaikanlage auf dem Dach eines Mehrfamilienhauses. Die Bewohner beziehen Mieterstrom.](<Base64-Image-Removed>)\\\\\n\\\\\n**Photovoltaik für Mehrfamilienhäuser** \\\\\n\\\\\nErfahre, wie Mieterstrom deine Mieter entlastet, dir Zusatzeinnahmen bringt und nachhaltig profitabel ist.\\\\\n\\\\\nZum Ratgeber Mieterstrom](https://www.enerix.de/ratgeber/mieterstrom/) [![Photovoltaik Wolfsburg Gewerbe](<Base64-Image-Removed>)\\\\\n\\\\\n**Photovoltaik für Unternehmen** \\\\\n\\\\\nSolarenergie für Unternehmen: Senke Kosten, handle nachhaltig und stärke deine Wettbewerbsfähigkeit.\\\\\n\\\\\nPhotovoltaik für Unternehmen](https://www.enerix.de/photovoltaikanlage/photovoltaikanlage-gewerbe/)\n\n[![Familie steht vor einem Stromspeicher](<Base64-Image-Removed>)\\\\\n\\\\\n**Ratgeber Stromspeicher** \\\\\n\\\\\nNutze die volle Kraft der Sonne: Stromspeicher machen dich unabhängiger und flexibler bei der Energieversorgung.\\\\\n\\\\\nZum Ratgeber Stromspeicher](https://www.enerix.de/ratgeber/stromspeicher/) [![Wärmepumpe Stromverbrauch](<Base64-Image-Removed>)\\\\\n\\\\\n**Alles über Wärmepumpen** \\\\\n\\\\\nWärmepumpen: Die umweltfreundliche Heiztechnik der Zukunft. Entdecke ihre Vorteile und Einsatzmöglichkeiten.\\\\\n\\\\\nZum Ratgeber Wärmepumpen](https://www.enerix.de/ratgeber/waermepumpe/) [![Eine Frau steht mit dem Ladekabel einer Wallbox vor einem Elektroauto](<Base64-Image-Removed>)\\\\\n\\\\\n**Alles über Wallboxen** \\\\\n\\\\\nLerne, wie du dein E-Auto mit einer Wallbox komfortabel und effizient laden kannst – jederzeit und überall.\\\\\n\\\\\nMehr zu Wallboxen](https://www.enerix.de/wallbox/)\n\n![Photovoltaik Angebot bestehend aus Stromspeicher, Photovoltaikmodulen, Wechselrichter und Energiemanagement System](https://www.enerix.de/wp-content/uploads/2025/02/photovoltaik-angebot-cta-400wh.jpg)\n\n### Deine Solaranlage für **99€**  Spare mehr als du zahlst\n\n**Schlüsselfertig & inkl. Speicher:** Das Angebot enthält **Photovoltaikanlage, Stromspeicher & Energiemanagement**, damit du den maximalen Eigenverbrauch erreichst.\n\n[Erfahre mehr über das Angebot](https://www.enerix.de/photovoltaikanlage/photovoltaik-angebot/)\n\n![Ein Smartphone mit dem Energiemanagementsystem enerixControl](https://www.enerix.de/wp-content/uploads/2025/02/enerix-control-cta-400wh.jpg)\n\n### Die App, die dein Zuhause zum **Smart Energy Home** macht\n\nMit **enerixControl** optimierst du deinen Energieverbrauch, nutzt dynamische Stromtarife und steigerst deine Eigenversorgung. Kostenfrei für **Android**& **iOS**\n\n[Erfahre mehr zu enerixControl](https://www.enerix.de/energiemanagement/)\n\n![enerix Vorteilswelt](https://www.enerix.de/wp-content/uploads/2024/06/vorteilswelt-rund-gruen.png)\n\n### Freunde empfehlen und 250 € Prämie sichern!\n\nTeile deine Erfahrung und empfehle uns weiter. Attraktive Prämien warten – für dich und den Empfohlenen!\n\n[enerix Vorteilswelt](https://www.enerix.de/vorteilswelt/)\n\n![Photovoltaik Versicherung enerixProtect](https://www.enerix.de/wp-content/uploads/2025/01/enerix-protect-versicherung.png)\n\n### Maximale Sicherheit ohne Zusatzkosten\n\nBeim Kauf deiner Photovoltaikanlage schenken wir dir die enerixProtect Photovoltaik-Versicherung und das für ein ganzes Jahr!\n\n[Mehr erfahren](https://www.enerix.de/ratgeber/photovoltaikanlage/photovoltaik-versicherung/)\n\n![Leitfadens \"Schritt für Schritt zum Smart Energy Home\" - Störer \"Gratis](https://www.enerix.de/wp-content/uploads/2025/06/Mockup-Leitfaden-SEH-2025-gratis-300px.png)\n\n### Hol dir den kostenlosen Photovoltaik Leitfaden\n\nGeballtes Expertenwissen aus über 20 Jahren Erfahrung und mehr als 50.000 installierten Anlagen – kostenlos als PDF oder gedruckt zu dir nachhause.\n\n[Jetzt kostenfrei bestellen](https://www.enerix.de/photovoltaik-leitfaden/)\n\n![](https://www.enerix.de/wp-content/uploads/2025/11/Referenz-Schernus-Proven-Expert.jpg)\n\n## Top bewertet auf **Proven Expert**\n\n- Lars Algermissen\n\n\n\n\n\n\n\n01 Sep. 2025\n\n\n\n\n\n\n\n\n\n\n\nSehr gute Beratung - Die Mitarbeiter sind kompetent und seriös und empfehlen durchaus auch einmal andere Unternehmen, wenn sie der Meinung sind, dass diese für die Anfrage die besseren Kompetenzen haben.\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nCarola Bayerl\n\n\n\n\n\n\n\n28 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nDie Beratung war sehr gut und überzeugend. Problemorientiertes arbeiten seitens der Monteure gefiel uns sehr gut und waren überaus freundlich und haben sehr sauber gearbeitet.\n\n\n\nWeiterlesenWeniger\n\n- Hubert Windsperger\n\n\n\n\n\n\n\n27 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nIch hatte Interesse an einer PV-Anlage, aber wenig Kenntnisse.\n\n\nIn einem Erstgespräch bei Enerix Oberland Süd mit dem Chef Herrn Heuer wurden viele Fragen fachmännisch erläutert.\n\n\nTage später Ortsbesichtigung zu Hause mit der Feststellung der Eignung.Daraufhin Auftragsnahme.Kurze Zeit später Installieren der Module an 1 Tag durch 2 absolute Fachleute.\n\n\nSaubere Arbeit!\n\n\nKurze Zeit später Arbeit der Elektrik u.der Anbringung der Speicher durch 2 freundliche Miarbeiter,\n\n\nsowie Inbetriebnahme.Ausserdem nochmal ein ausführliches Gespräch mit Herrn Heuer.\n\n\nFazit:\n\n\nSehr gute Qualität und fachmännische Arbeiten\n\n\nSchnelle und sehr gute Ausführung (bei meinem PREFA-Dach nicht so einfach)\n\n\nGute Lösungen bei einigen baulichen Schwierigkeiten\n\n\nWerde Enerix jederzeit gerne weiterempfehlen.\n\n\nDanke\n\n\nHubert Windsperger\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nMeat Miez\n\n\n\n\n\n\n\n24 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nIch habe bei der Firma enerix Gera eine PV Anlage für mein Carport bestellt. Ich erhielt sehr zügig eine persönliche und sehr wertschätzende Beratung. Der gesamte Prozess des Aufbaus und Anschlusses verlief zeitnah und reibungslos.\n\n\n\n\nSämtliche Kontakte mit der Verwaltung kann ich als sehr angenehm, freundlich und respektvoll beschreiben.\n\n\n\n\nIch kann die Firma uneingeschränkt empfehlen. Bitte machen sie weiter so und viele Grüße.\n\n\n\nWeiterlesenWeniger\n\n- Sven Kögler\n\n\n\n\n\n\n\n24 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nWir haben uns vom ersten Kontakt,bis hin zur Fertigstellung sehr gut beraten und verstanden gefühlt.\n\n\nDie Firma enerix Gera können wir uneingeschränkt weiterempfehlen, freundlich,kompetent & zuverlässig trifft es am besten. 🌞\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nLui400 Herold\n\n\n\n\n\n\n\n20 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nWir haben eine Photovoltaikanlage von enerix 2025 installieren lassen. Die Beratung war sehr gut, alle Fragen wurden ausführlich beantwortet. Die Montage verlief zügig und sauber, die Mitarbeiter waren sehr freundlich und kompetent. Die Anlage läuft einwandfrei und wir sind sehr zufrieden mit der Stromproduktion.Wir würden enerix auf jeden Fall weiterempfehlen.\"\n\n\n\nWeiterlesenWeniger\n\n- RAINER FEHLAU\n\n\n\n\n\n\n\n20 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nGute Beratung, gute Handwerker, saubere und schnelle Arbeit!\n\n\nDie Kommunikation hat gut geklappt! Ich kann enerix Westküste nur weiterempfehlen!\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nKornelius Constant\n\n\n\n\n\n\n\n15 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nUnsere Erfahrungen mit Enerix Wolfsburg und insbesondere mit Herrn Bohmbach waren/sind in jeder Beziehung außergewöhnlich gut!\n\n\n\n\nWir fühlten uns sehr gut beraten, wurden in der Planungsphase jederzeit gehört und unsere Vorschläge angenommen und berücksichtigt. Die Umsetzung erfolgte zeitnah, sehr sorgfältig und ohne Schäden zu verursachen.\n\n\n\n\nWir sind bislang mit unserer Photovoltaikanlage sehr zufrieden und würden jederzeit diese Anlage wieder bei Enerix Wolfsburg-Gifhorn kaufen.\n\n\n\n\nUnsererseits eine klare Weiterempfehlung!\n\n\n\nWeiterlesenWeniger\n\n- Hans-Georg Zott\n\n\n\n\n\n\n\n14 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nWirklich Top!!!\n\n\nVon Anfang an bis zum Schluss.\n\n\nDie Beratung von Herrn Halmich war sehr angenehm und freundlich. Mann konnte jederzeit anrufen wenn Fragen waren.\n\n\n\n\nDas Dach Team hat auch sehr sauber und ordentlich gearbeitet. 👍😁\n\n\n\n\nDanke auch an Tim und sein Elektriker Team sie waren auch sehr sauber und ordentlich. Tim ging auf alle Fragen ein und erklärte diese sehr ausführlich und verständlich.\n\n\n\n\nAuch besonders lobenswert zu erwähnen ist das Tim und sein Team nur einen Tag anstatt Zwei gebraucht haben dadurch können wir jetzt schon unsere PV Anlage genießen. 😀👍\n\n\n\n\nDanke an das ganze Enerix Team ihr seit Super!!\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nJochen Zoppelt\n\n\n\n\n\n\n\n13 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nAls Ansprechpartner für Photovoltaik & Stromspeicher habe ich mich für die Firma Enerix in Fellbach entschieden und bin rundum zufrieden! Schon in der Beratung wird deutlich: Hier trifft moderne Technik auf seriöse, individuelle Betreuung. Geschäftsführer Herr Harald Salefsky wirkt zu jeder Zeit vertrauenswürdig, kompetent und kundenorientiert – sehr angenehm!\n\n\n\n\nDas Angebot überzeugt: Von der maßgeschneiderten Photovoltaikanlage über Stromspeicher, Wallbox und Energiemanagementsystem bis hin zur Einbindung von Wärmepumpe und Smart‑Home‑Integration. Hier bekomme ich alles aus einer Hand und perfekt auf meine Bedürfnisse zugeschnitten.\n\n\n\nWeiterlesenWeniger\n\n\n**Deine Vorteile mit enerix**\n\n- Über 50.000 installierte Anlagen\n- 18 Jahre Erfahrung in der Solarbranche\n- Rundum-Service aus einer Hand\n\n[Zu den Bewertungen](https://www.provenexpert.com/de-de/enerix/)\n\n![Leitfadens \"Schritt für Schritt zum Smart Energy Home\" - Störer \"Gratis](https://www.enerix.de/wp-content/uploads/2025/06/Mockup-Leitfaden-SEH-2025-gratis-600px.png)\n\n**FÜR KURZE ZEIT GRATIS ALS PRINT – STATT 9,50 €**\n\nDas Handbuch für Solaranlage, Wärmepumpe & mehr (2025)\n\n- Mach dein Haus zum Smart Energy Home und spare bis zu 80 % bei den Energiekosten\n- Konkrete Tipps zu Technik, Planung & Förderung\n- Mit Checklisten & einfachen Erklärungen – statt stundenlanger Recherche\n\n[Leitfaden gratis sichern – als Print & PDF](https://www.enerix.de/photovoltaik-leitfaden/?utm_source=popup&utm_medium=kadence84489&utm_campaign=pvleitfaden_2025)\n\nMehr als 70.000 Hausbesitzer vertrauen bereits auf den Leitfaden.\n\n![](https://www.enerix.de/wp-content/uploads/2025/09/Google-Bewertung-Paegel.jpg)\n\n## Top bewertet auf **Google**\n\n- Lars Algermissen\n\n\n\n\n\n\n\n01 Sep. 2025\n\n\n\n\n\n\n\n\n\n\n\nSehr gute Beratung - Die Mitarbeiter sind kompetent und seriös und empfehlen durchaus auch einmal andere Unternehmen, wenn sie der Meinung sind, dass diese für die Anfrage die besseren Kompetenzen haben.\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJ57_6BXGnuUcR6QexojOIhG8)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nCarola Bayerl\n\n\n\n\n\n\n\n28 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nDie Beratung war sehr gut und überzeugend. Problemorientiertes arbeiten seitens der Monteure gefiel uns sehr gut und waren überaus freundlich und haben sehr sauber gearbeitet.\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJLwrRXOnjnkcRi3bwcs2xpww)\n\n- Hubert Windsperger\n\n\n\n\n\n\n\n27 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nIch hatte Interesse an einer PV-Anlage, aber wenig Kenntnisse.\n\n\nIn einem Erstgespräch bei Enerix Oberland Süd mit dem Chef Herrn Heuer wurden viele Fragen fachmännisch erläutert.\n\n\nTage später Ortsbesichtigung zu Hause mit der Feststellung der Eignung.Daraufhin Auftragsnahme.Kurze Zeit später Installieren der Module an 1 Tag durch 2 absolute Fachleute.\n\n\nSaubere Arbeit!\n\n\nKurze Zeit später Arbeit der Elektrik u.der Anbringung der Speicher durch 2 freundliche Miarbeiter,\n\n\nsowie Inbetriebnahme.Ausserdem nochmal ein ausführliches Gespräch mit Herrn Heuer.\n\n\nFazit:\n\n\nSehr gute Qualität und fachmännische Arbeiten\n\n\nSchnelle und sehr gute Ausführung (bei meinem PREFA-Dach nicht so einfach)\n\n\nGute Lösungen bei einigen baulichen Schwierigkeiten\n\n\nWerde Enerix jederzeit gerne weiterempfehlen.\n\n\nDanke\n\n\nHubert Windsperger\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJA4cs7G-VnUcRT2ZbrzhUodQ)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nSven Kögler\n\n\n\n\n\n\n\n24 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nWir haben uns vom ersten Kontakt,bis hin zur Fertigstellung sehr gut beraten und verstanden gefühlt.\n\n\nDie Firma enerix Gera können wir uneingeschränkt weiterempfehlen, freundlich,kompetent & zuverlässig trifft es am besten. 🌞\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJizW7b6HPpkcRqf49RxtwG4s)\n\n- Meat Miez\n\n\n\n\n\n\n\n24 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nIch habe bei der Firma enerix Gera eine PV Anlage für mein Carport bestellt. Ich erhielt sehr zügig eine persönliche und sehr wertschätzende Beratung. Der gesamte Prozess des Aufbaus und Anschlusses verlief zeitnah und reibungslos.\n\n\n\n\nSämtliche Kontakte mit der Verwaltung kann ich als sehr angenehm, freundlich und respektvoll beschreiben.\n\n\n\n\nIch kann die Firma uneingeschränkt empfehlen. Bitte machen sie weiter so und viele Grüße.\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJizW7b6HPpkcRqf49RxtwG4s)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nLui400 Herold\n\n\n\n\n\n\n\n20 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nWir haben eine Photovoltaikanlage von enerix 2025 installieren lassen. Die Beratung war sehr gut, alle Fragen wurden ausführlich beantwortet. Die Montage verlief zügig und sauber, die Mitarbeiter waren sehr freundlich und kompetent. Die Anlage läuft einwandfrei und wir sind sehr zufrieden mit der Stromproduktion.Wir würden enerix auf jeden Fall weiterempfehlen.\"\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJ27S2IT0FmUcRkUqyoeAsHi4)\n\n- RAINER FEHLAU\n\n\n\n\n\n\n\n20 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nGute Beratung, gute Handwerker, saubere und schnelle Arbeit!\n\n\nDie Kommunikation hat gut geklappt! Ich kann enerix Westküste nur weiterempfehlen!\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJIUb4u9Z5tEcR5hVWibdi_mU)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nKornelius Constant\n\n\n\n\n\n\n\n15 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nUnsere Erfahrungen mit Enerix Wolfsburg und insbesondere mit Herrn Bohmbach waren/sind in jeder Beziehung außergewöhnlich gut!\n\n\n\n\nWir fühlten uns sehr gut beraten, wurden in der Planungsphase jederzeit gehört und unsere Vorschläge angenommen und berücksichtigt. Die Umsetzung erfolgte zeitnah, sehr sorgfältig und ohne Schäden zu verursachen.\n\n\n\n\nWir sind bislang mit unserer Photovoltaikanlage sehr zufrieden und würden jederzeit diese Anlage wieder bei Enerix Wolfsburg-Gifhorn kaufen.\n\n\n\n\nUnsererseits eine klare Weiterempfehlung!\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJEws1InqNr0cRP_t60sM-gy0)\n\n- Hans-Georg Zott\n\n\n\n\n\n\n\n14 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nWirklich Top!!!\n\n\nVon Anfang an bis zum Schluss.\n\n\nDie Beratung von Herrn Halmich war sehr angenehm und freundlich. Mann konnte jederzeit anrufen wenn Fragen waren.\n\n\n\n\nDas Dach Team hat auch sehr sauber und ordentlich gearbeitet. 👍😁\n\n\n\n\nDanke auch an Tim und sein Elektriker Team sie waren auch sehr sauber und ordentlich. Tim ging auf alle Fragen ein und erklärte diese sehr ausführlich und verständlich.\n\n\n\n\nAuch besonders lobenswert zu erwähnen ist das Tim und sein Team nur einen Tag anstatt Zwei gebraucht haben dadurch können wir jetzt schon unsere PV Anlage genießen. 😀👍\n\n\n\n\nDanke an das ganze Enerix Team ihr seit Super!!\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJLwrRXOnjnkcRi3bwcs2xpww)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nJochen Zoppelt\n\n\n\n\n\n\n\n13 Aug. 2025\n\n\n\n\n\n\n\n\n\n\n\nAls Ansprechpartner für Photovoltaik & Stromspeicher habe ich mich für die Firma Enerix in Fellbach entschieden und bin rundum zufrieden! Schon in der Beratung wird deutlich: Hier trifft moderne Technik auf seriöse, individuelle Betreuung. Geschäftsführer Herr Harald Salefsky wirkt zu jeder Zeit vertrauenswürdig, kompetent und kundenorientiert – sehr angenehm!\n\n\n\n\nDas Angebot überzeugt: Von der maßgeschneiderten Photovoltaikanlage über Stromspeicher, Wallbox und Energiemanagementsystem bis hin zur Einbindung von Wärmepumpe und Smart‑Home‑Integration. Hier bekomme ich alles aus einer Hand und perfekt auf meine Bedürfnisse zugeschnitten.\n\n\n\nWeiterlesenWeniger\n\n\n\n\n\n\n\n[![Google Logo](https://www.enerix.de/wp-content/plugins/wp-review-slider-pro/public/partials/imgs/google_small_icon.svg)](https://search.google.com/local/reviews?placeid=ChIJPbXC9g_HmUcRP3S-bz__blY)\n\n\n**Deine Vorteile mit enerix**\n\n- Über 50.000 installierte Anlagen\n- 18 Jahre Erfahrung in der Solarbranche\n- Rundum-Service aus einer Hand\n\nZu den Bewertungen\n\n[Von Kunden bewertet\\\\\n\\\\\nenerix\\\\\n\\\\\n26k+ Bewertungen](https://www.provenexpert.com/de-de/enerix/?utm_source=seals&utm_campaign=proseal&utm_medium=profile&utm_content=73e8de3f-0bb7-4b07-a96e-1625c0535dbd \"Kundenbewertungen & Erfahrungen zu enerix. Mehr Infos anzeigen\") [Authentizität\\\\\n\\\\\n01.01.2026](https://info.provenexpert.com/de/pruefung-der-echtheit \"Zur Echtheit der Bewertungen\")\n\nKundenbewertungen und Erfahrungen zu\n\nenerix(95 Profile)\n\n98%\n\nEmpfehlungen auf ProvenExpert.com\n\nSehr Gut\n\n4,75 / 5,00\n\n22k+\n\nBewertungen auf ProvenExpert.com\n\n3.910\n\nBewertungen von 108 anderen Quellen\n\n[Blick aufs ProvenExpert-Profil werfen](https://www.provenexpert.com/de-de/enerix/?utm_source=seals&utm_campaign=proseal&utm_medium=profile&utm_content=73e8de3f-0bb7-4b07-a96e-1625c0535dbd \"Kundenbewertungen & Erfahrungen zu enerix. Mehr Infos anzeigen\")\n\nE.\n\n4,60\n\nMega zufrieden.\nAngefangen von der Beratung bis zur Umsetzung.\nDa hat sich der etwas höhere Preis gelohnt.\n\nAnonym\n\n5,00\n\nSehr kompetente Beratung.\n\nAnonym\n\n5,00\n\nTolles Team kompetent, freundlich, hochwertige schnelle Arbeit, in einer Woche vom Gerüstaufbau bis zur Inbe...\n\n01.01.2026\n\nreCAPTCHA\n\nRecaptcha requires verification.\n\n[Privacy](https://www.google.com/intl/en/policies/privacy/) \\- [Terms](https://www.google.com/intl/en/policies/terms/)\n\nprotected by **reCAPTCHA**\n\n[Privacy](https://www.google.com/intl/en/policies/privacy/) \\- [Terms](https://www.google.com/intl/en/policies/terms/)",
+            "screenshot": "https://storage.googleapis.com/firecrawl-scrape-media/screenshot-b9711d8e-e49e-40d1-94b8-9b6e77647efe.png?GoogleAccessId=scrape-bucket-accessor%40firecrawl.iam.gserviceaccount.com&Expires=1768112174&Signature=qqO9Rpmh7GK%2FM4zvpdBG1DXYjPSFp2k6c1HyQ81KElAj0QrREUMTEMM9SEzApGq50QOMCU4qe1d24ZMNrpsmT4VqBSgSQtKKReGhqWsqN%2BXNJI4t%2FD017fQDm5SRV4I8%2F0x8iaqo51JYgPKqgM%2FHBCB2uheEAwNs9I204z1N3SDJDsNOHYcOLGhWTENdocHkRxr7b8BjvbiPH8Xk3Myfc%2Bkd0ViGfXc78TL5Rjq9qVhD7ce75SaqmAUj7tsz%2FWPPgNnklqsgbxXQvh1L2GgSXYWqj3S9ASg%2FzWW41zGLEUkd5AvmPNR29hKJfIfAoZYK%2F%2FOEjMGhzlJ5OOTSc4u04g%3D%3D",
+            "metadata": {
+              "og:type": [
+                "article",
+                "website"
+              ],
+              "tec-api-origin": "https://www.enerix.de",
+              "generator": "WordPress 6.8.3",
+              "language": "de",
+              "og:image": [
+                "https://www.enerix.de/wp-content/uploads/2024/06/photovoltaik-enerix-stuttgart.jpg",
+                "https://www.google.com/maps/d/thumbnail?mid=1QhmrDCtF31YJRPHL-s4bHXJuJhyfntg"
+              ],
+              "og:image:alt": "Photovoltaik Installateure von enerix Stuttgart installieren Solarmodule auf einem Hausdach",
+              "og:title": [
+                "enerix Stuttgart: Dein regionaler Photovoltaik-Partner ☀️",
+                "enerix Stuttgart-Ost - Google My Maps"
+              ],
+              "google-site-verification": "_FgtO-OYAS-J8-ZPZ5OamVxknCEUFlhiBDvE_1s0yZk",
+              "description": "Photovoltaik in Stuttgart – Regionale Lösungen für Solarstrom und Speicher. Ersparnis sichern und von Förderungen profitieren ☎️ 0711 906 589 48, enerix Stuttgart-Ost",
+              "mobile-web-app-capable": "yes",
+              "robots": [
+                "follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large",
+                "noindex, nofollow",
+                "noindex,nofollow"
+              ],
+              "twitter:card": [
+                "summary_large_image",
+                "summary_large_image"
+              ],
+              "msapplication-TileImage": "https://www.enerix.de/wp-content/uploads/2024/06/cropped-enerix_favicon-270x270.png",
+              "url": "https://www.enerix.de/standorte/enerix-stuttgart/",
+              "ogTitle": "enerix Stuttgart: Dein regionaler Photovoltaik-Partner ☀️",
+              "ogDescription": "Photovoltaik in Stuttgart – Regionale Lösungen für Solarstrom und Speicher. Ersparnis sichern und von Förderungen profitieren ☎️ 0711 906 589 48",
+              "image": "https://www.google.com/maps/d/thumbnail?mid=1QhmrDCtF31YJRPHL-s4bHXJuJhyfntg",
+              "twitter:image:src": "https://www.google.com/maps/d/thumbnail?mid=1QhmrDCtF31YJRPHL-s4bHXJuJhyfntg",
+              "googlebot": "noindex",
+              "og:image:width": "800",
+              "og:image:height": "855",
+              "et-api-version": "v1",
+              "og:url": [
+                "https://www.enerix.de/standorte/enerix-stuttgart/",
+                "https://www.google.com/maps/d/viewer?mid=1QhmrDCtF31YJRPHL-s4bHXJuJhyfntg"
+              ],
+              "ogImage": "https://www.enerix.de/wp-content/uploads/2024/06/photovoltaik-enerix-stuttgart.jpg",
+              "apple-mobile-web-app-capable": "yes",
+              "og:description": [
+                "Photovoltaik in Stuttgart – Regionale Lösungen für Solarstrom und Speicher. Ersparnis sichern und von Förderungen profitieren ☎️ 0711 906 589 48",
+                "enerix Stuttgart-Ost"
+              ],
+              "twitter:title": [
+                "enerix Stuttgart: Dein regionaler Photovoltaik-Partner ☀️",
+                "enerix Stuttgart-Ost - Google My Maps"
+              ],
+              "et-api-origin": "https://www.enerix.de",
+              "title": "enerix Stuttgart: Dein regionaler Photovoltaik-Partner ☀️",
+              "og:site_name": [
+                "enerix - Alternative Energietechnik",
+                "Google My Maps"
+              ],
+              "og:image:secure_url": "https://www.enerix.de/wp-content/uploads/2024/06/photovoltaik-enerix-stuttgart.jpg",
+              "og:image:type": "image/jpeg",
+              "author": "HubSpot, Inc.",
+              "apple-mobile-web-app-title": " - ",
+              "twitter:description": [
+                "Photovoltaik in Stuttgart – Regionale Lösungen für Solarstrom und Speicher. Ersparnis sichern und von Förderungen profitieren ☎️ 0711 906 589 48",
+                "enerix Stuttgart-Ost"
+              ],
+              "og:updated_time": "2025-08-22T10:14:24+02:00",
+              "twitter:image": "https://www.enerix.de/wp-content/uploads/2024/06/photovoltaik-enerix-stuttgart.jpg",
+              "ogLocale": "de_DE",
+              "tec-api-version": "v1",
+              "msapplication-TileColor": "#2b5797",
+              "ogSiteName": "enerix - Alternative Energietechnik",
+              "viewport": [
+                "width=device-width, initial-scale=1, shrink-to-fit=no",
+                "width=device-width, initial-scale=1",
+                "initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=0,width=device-width"
+              ],
+              "og:locale": "de_DE",
+              "ogUrl": "https://www.enerix.de/standorte/enerix-stuttgart/",
+              "favicon": "https://www.enerix.de/wp-content/uploads/2024/06/cropped-enerix_favicon-32x32.png",
+              "scrapeId": "019b87a5-fa13-753a-8fcc-7a971d64e5d3",
+              "sourceURL": "https://www.enerix.de/standorte/enerix-stuttgart/",
+              "statusCode": 200,
+              "contentType": "text/html; charset=UTF-8",
+              "timezone": "America/New_York",
+              "proxyUsed": "basic",
+              "cacheState": "miss",
+              "indexId": "e17fadd1-9ef2-4b25-bbb4-df4d24b02e47",
+              "creditsUsed": 1,
+              "concurrencyLimited": true,
+              "concurrencyQueueDurationMs": 5827
+            },
+            "warning": "This scrape job was throttled at your current concurrency limit. If you'd like to scrape faster, you can upgrade your plan."
+          },
+          "url": "https://www.enerix.de/standorte/enerix-stuttgart/",
+          "mobile_performance_score": 52,
+          "real_user_experience": "AVERAGE",
+          "metrics": {
+            "first_contentful_paint": "3.5 s",
+            "largest_contentful_paint": "4.1 s",
+            "total_blocking_time": "890 ms",
+            "cumulative_layout_shift": "0.019",
+            "speed_index": "8.3 s"
+          },
+          "user_experience": "AVERAGE"
+        },
+        "binary": {},
+        "pairedItem": [
+          {
+            "item": 1
+          },
+          {
+            "item": 1,
+            "input": 1
+          }
+        ]
+      },
+      {
+        "json": {
+          "success": true,
+          "data": {
+            "markdown": "# Wir sind Ihre Experten für Photovoltaik\n\nWir, das Solarzentrum Stuttgart, kommen aus der Photovoltaik-Forschung der Universität Stuttgart. Wir montieren und inspizieren Ihre PV-AnlageWir montieren und inspizieren Ihre PV-Anlage, sind technisch orientiert, haben ein Auge für Details und legen Wert auf Qualität bei Komponenten und Ausführung.\n\n[Montage](https://www.solarzentrum-stuttgart.com/de/PV_Montage)\n\n[Inspektion](https://www.solarzentrum-stuttgart.com/de/EL_Messung)\n\n[Messtechnik](https://www.solarzentrum-stuttgart.com/de/equipment)\n\n![Montage einer Solaranlage auf dem Dach von zwei Mitarbeitern des Solarzentrum Stuttgarts](https://www.solarzentrum-stuttgart.com/_astro/Montage_01.CfMUV_2A.png)![Tageslicht Elektrolumineszenz Inspektion einer Freiflächen PV-Anlage mit eingefügten EL-Bildern](https://www.solarzentrum-stuttgart.com/_astro/EL_01.D4PPmHTb.png)\n\n## Unsere Produkte\n\n### Photovoltaik-Montage\n\nWir bauen Ihre individuelle Photovoltaik-Anlage für Ihr Eigenheim oder Ihr Unternehmen.\n\n### Fundiertes Wissen\n\nUnsere Erfahrung als Forscher und Gutachter ist die Basis für Ihre individuelle PV-Anlage auf höchstem Niveau. Unser Blick ist dabei stets technisch - sozusagen „durch die Ingenieursbrille“ - und unser Fokus liegt immer auf hoher Qualität.\n\n### Montage aus eigener Hand\n\nVom ersten Gespräch, über die Montage, bis zur Abnahme der PV-Anlage führen wir selbst alle Schritte mit Leidenschaft durch.\n\n### Familiäres Unternehmen\n\nWir sind ein kleines, spezialisiertes Team, das Aufgaben gemeinsam meistert.\n\n[Mehr Infos](https://www.solarzentrum-stuttgart.com/de/PV_Montage)\n\n![Solaranlage in der Montage beim Sonnenuntergang](https://www.solarzentrum-stuttgart.com/_astro/Montage_04.yQq5xZwf.png)\n\n### Photovoltaik-Inspektion\n\nWir begutachten Ihre PV-Anlage auf Leistung, Installationsmängel und verdeckte Schäden.\n\n### Mängel\n\nWir begutachten Hagelschäden, Transportschäden, Herstellungs- oder Montagefehler. Mit Erfahrung, Leistungsmessung, Wärmebildern und unserem patentierten DaySy EL-Verfahren erkennen wir auch kleinste Mängel und können auf die Ursache zurückschließen.\n\n### Gutachten\n\nUnsere Gutachten dokumentieren Lage, Art und - wenn möglich - die Ursache der erkannten Mängel. Viele Versicherungen regulieren Hagelschäden aufgrund unserer Gutachten.\n\n### Elektrolumineszenz bei Tageslicht\n\nUnser DaySy EL-Verfahren erlaubt uns, Ihre PV-Anlage am Tag und ohne umständliche Aufbauten zu inspizieren. Während der Inspektion erstellen wir von jedem PV-Modul hochauflösende EL-Bilder, die Aufschluss über Schadensgrad und dessen Ursache liefern.\n\n[Mehr Infos](https://www.solarzentrum-stuttgart.com/de/EL_Messung)\n\n![Tageslicht Elektrolumineszenz Inspektion einer Freiflächen Solaranlage mit der DaySy Messtechnik durchgeführt ](https://www.solarzentrum-stuttgart.com/_astro/EL_01.D4PPmHTb.png)\n\n### DaySy EL/PL-Messtechnik\n\nErwerben oder mieten Sie unsere DaySy-Messtechnik für Elektrolumineszenz (EL) und Photolumineszenz (PL) zur eigenen Verwendung\n\n### Lumineszenz im Tageslicht\n\nUnser patentiertes DaySy-Verfahren erlaubt Lumineszenz-Messungen von PV-Modulen im installierten Zustand bei vollem Tageslicht. Eine Demontage der Module oder umständliche Aufbauten und abgedunkelte Messcontainer gehören der Vergangenheit an.\n\n### EL: Elektrolumineszenz\n\nFür die Elektrolumineszenz (EL) bestromt eine Stromquelle nach Bedarf einzelne Module oder ganze PV-Stränge, die DaySy-Kamera erzeugt hochauflösende EL-Defektbilder. Einzelmodule bei Anlieferung, ganze Stränge bei der Abnahme, Stichproben oder gar 100%-Messungen werden schnell und effizient abgebildet.\n\n### PL: Photolumineszenz\n\nBei einer Photolumineszenz (PL) Messung kommt die notwendige Energie von der Sonne. Ein großer Vorteil gegenüber der EL ist, dass keine Stromquelle für die Inspektion notwendig ist. Unsere DaySy-Kamera detektiert die gleichen Defekte wie bei der EL, manche Defekttypen sind jedoch nicht so stark ausgeprägt.\n\n[Mehr Infos](https://www.solarzentrum-stuttgart.com/de/equipment)\n\n![Tageslicht Elektrolumineszenz Inspektion zur Prüfung von Transportschäden in Solarmodulen  ](https://www.solarzentrum-stuttgart.com/_astro/EL_02.B5hBOVtf.png)\n\n103\n\nInstallierte PV-Anlagen\n\n1281\n\nInstallierte PV-Leistung \\[kWp\\]\n\n38.500\n\nInspizierte Module\n\n## Neugierig?\n\nNehmen Sie bei Interesse gerne Kontakt mit uns auf.\n\nWir beraten Sie gerne!\n\n[Erste Anfrage](https://www.solarzentrum-stuttgart.com/de/contact)\n\n## Entdecken Sie mehr Informationen in unserem Blog\n\n[Zu allen Blog-Einträgen »](https://www.solarzentrum-stuttgart.com/category/deutsch)\n\nUnser Blog enthält verschiedenste Einträge rund um das Thema Photovoltaik. Schauen Sie rein und informieren Sie sich.\n\n[![Erste erfolgreiche Drohnen-Testflüge für EL- & PL-Inspektion](https://www.solarzentrum-stuttgart.com/_astro/drone_05.DaQrmqTv.jpg)](https://www.solarzentrum-stuttgart.com/de/erste-drohnenfluege)\n\n### [Erste erfolgreiche Drohnen-Testflüge für EL- & PL-Inspektion](https://www.solarzentrum-stuttgart.com/de/erste-drohnenfluege)\n\nVom Hinterhof bis zum PV-Park: Solarzentrum Stuttgart hat die ersten Drohnen-Testflüge für Elektrolumineszenz (EL) und Photolumineszenz (PL) erfolgreich abgeschlossen – inklusive aussagekräftiger PL-Aufnahmen bei bewölktem Winterhimmel.\n\n[![Hagelschäden an Solaranlagen - Unsichtbare Schäden erkennen](https://www.solarzentrum-stuttgart.com/_astro/EL_Hail_12.iM3ZoAZk.jpg)](https://www.solarzentrum-stuttgart.com/de/el_bei_hagel)\n\n### [Hagelschäden an Solaranlagen - Unsichtbare Schäden erkennen](https://www.solarzentrum-stuttgart.com/de/el_bei_hagel)\n\nNach einem Hagelereignis können Mikrorisse in PV-Modulen unbemerkt bleiben – eine Elektrolumineszenz-Inspektion macht sie sichtbar.\n\n[![SZS ist ein \"Futurepoint\"](https://www.solarzentrum-stuttgart.com/_astro/jetztklimachen_KeyVisual_5-4.Cq1w9tjp.jpg)](https://www.solarzentrum-stuttgart.com/de/futurepoint-stuttgart)\n\n### [SZS ist ein \"Futurepoint\"](https://www.solarzentrum-stuttgart.com/de/futurepoint-stuttgart)\n\nDas Solarzentrum Stuttgart ist ein Futurepoint der Stadt Stuttgart und trägt zum Klimaschutz in der Landeshauptstadt bei.\n\n[![EL-Messung in Spanien](https://www.solarzentrum-stuttgart.com/_astro/Spain_04.jpsI8cMl.jpg)](https://www.solarzentrum-stuttgart.com/de/el-in-sp)\n\n### [EL-Messung in Spanien](https://www.solarzentrum-stuttgart.com/de/el-in-sp)\n\nDas Solarzentrum Stuttgart inspiziert in Spanien bei vier 50-MWp-PV-Parks Module nach der Anlieferung.\n\n[![PV-Anlage in Stuttgart-Ost](https://www.solarzentrum-stuttgart.com/_astro/Montage_11.DaSwmpv3.JPG)](https://www.solarzentrum-stuttgart.com/de/pv_in_stuttgart_ost)\n\n### [PV-Anlage in Stuttgart-Ost](https://www.solarzentrum-stuttgart.com/de/pv_in_stuttgart_ost)\n\nDas Solarzentrum sorgt für nachhaltige Energieversorgung durch den Bau einer PV-Anlage in Stuttgart Ost.\n\n[![EL-Messung in Norddeutschland](https://www.solarzentrum-stuttgart.com/_astro/03.mXp1XiBV.jpg)](https://www.solarzentrum-stuttgart.com/de/el-in-nd)\n\n### [EL-Messung in Norddeutschland](https://www.solarzentrum-stuttgart.com/de/el-in-nd)\n\nDas Solarzentrum inspiziert eine 1 MWp Dach-Anlage in Norddeutschland.\n\n[![DaySy Rover](https://www.solarzentrum-stuttgart.com/_astro/DaySy_Rover_02.DHZ4zX9v.png)](https://www.solarzentrum-stuttgart.com/de/daysy-rover)\n\n### [DaySy Rover](https://www.solarzentrum-stuttgart.com/de/daysy-rover)\n\nDas Solarzentrum entwickelt und testet den neuen voll-automatisierten Tageslicht-Elektrolumineszenz Roboter für die Inspizierung von Freiflächen-Anlagen",
+            "screenshot": "https://storage.googleapis.com/firecrawl-scrape-media/screenshot-d8881b64-815f-41d0-a784-271906c31d50.png?GoogleAccessId=scrape-bucket-accessor%40firecrawl.iam.gserviceaccount.com&Expires=1768112168&Signature=dqkVzKvJIq75CQ20waR0UVGUhC78OVZ9qrbDIT8cHM1IUDub61ydjk%2BiPM3tkNB6zGYEqTnVPTmzujhYMvxe4GpLPdP4RX2UMq8OWuWQBaBvNEqXbrIvXedttzRPhrLkBheWLbdfTdacIK6X%2BBnTHLHtqlyf1qmGWVVzRXTFIrK20f5qbPtgpSq2g2YshOiiO11vn2dc9wWRuBeSYHPAMhvycT8Zn%2FWrko%2Fj7foD3uKlAHa9VALe4aMD0%2BYILyzCawP9ehRdJ1R3unU%2BRd4JXISw1Xlii4IKk%2FuB5E00qtDwPBH4jj1hA5teTJg7wJWjm%2FAFlLHxHDjmOGSv87OTYA%3D%3D",
+            "metadata": {
+              "og:image": "https://www.solarzentrum-stuttgart.com/_astro/SZS_Logo_Druck.CpGQWYGd_1UkUXv.svg",
+              "ogDescription": "🌞 Ihre Experten für Photovoltaik. Wir planen und montieren Ihre Solaranlage im Großraum Stuttgart. Wir inspizieren PV-Anlagen mittels Photolumineszenz (PL) und Elektrolumineszenz (EL).",
+              "og:type": "website",
+              "twitter:site": "@onwidget",
+              "robots": "index,follow",
+              "twitter:creator": "@onwidget",
+              "astro-view-transitions-fallback": "swap",
+              "language": "de",
+              "og:site_name": "Solarzentrum Stuttgart",
+              "astro-view-transitions-enabled": "true",
+              "viewport": "width=device-width,initial-scale=1",
+              "og:description": "🌞 Ihre Experten für Photovoltaik. Wir planen und montieren Ihre Solaranlage im Großraum Stuttgart. Wir inspizieren PV-Anlagen mittels Photolumineszenz (PL) und Elektrolumineszenz (EL).",
+              "description": "🌞 Ihre Experten für Photovoltaik. Wir planen und montieren Ihre Solaranlage im Großraum Stuttgart. Wir inspizieren PV-Anlagen mittels Photolumineszenz (PL) und Elektrolumineszenz (EL).",
+              "og:url": "https://www.solarzentrum-stuttgart.com/de",
+              "twitter:card": "summary_large_image",
+              "ogUrl": "https://www.solarzentrum-stuttgart.com/de",
+              "ogImage": "https://www.solarzentrum-stuttgart.com/_astro/SZS_Logo_Druck.CpGQWYGd_1UkUXv.svg",
+              "ogTitle": "Solarzentrum Stuttgart",
+              "og:locale": "de",
+              "og:title": "Solarzentrum Stuttgart",
+              "ogLocale": "de",
+              "google-site-verification": "orcPxI47GSa-cRvY11tUe6iGg2IO_RPvnA1q95iEM3M",
+              "title": "Solarzentrum Stuttgart",
+              "ogSiteName": "Solarzentrum Stuttgart",
+              "favicon": "https://www.solarzentrum-stuttgart.com/_astro/SZS_Logo.B41mh_fZ.svg",
+              "scrapeId": "019b87a5-fa0f-76a1-9fdf-f80e1b8818d0",
+              "sourceURL": "http://www.solarzentrum-stuttgart.com/",
+              "url": "https://www.solarzentrum-stuttgart.com/de/",
+              "statusCode": 200,
+              "contentType": "text/html",
+              "timezone": "America/New_York",
+              "proxyUsed": "basic",
+              "cacheState": "miss",
+              "indexId": "1beb4a4e-b4ef-4b2e-9b46-915878a72404",
+              "creditsUsed": 1,
+              "concurrencyLimited": false
+            }
+          },
+          "url": "https://www.solarzentrum-stuttgart.com/de/",
+          "mobile_performance_score": 81,
+          "metrics": {
+            "first_contentful_paint": "2.0 s",
+            "largest_contentful_paint": "4.3 s",
+            "total_blocking_time": "0 ms",
+            "cumulative_layout_shift": "0",
+            "speed_index": "4.4 s"
+          },
+          "user_experience": "Unknown"
+        },
+        "binary": {},
+        "pairedItem": [
+          {
+            "item": 2
+          },
+          {
+            "item": 2,
+            "input": 1
+          }
+        ]
+      },
+      {
+        "json": {
+          "success": true,
+          "data": {
+            "markdown": "Γ\n\nPhotovoltaik Stuttgart - der Partner für Ihre Solaranlage\n\ntop of page\n\n![Installieren von Solarmodulen  ](https://static.wixstatic.com/media/11062b_f518d79dfae24934aca8ef778c7cc7e7~mv2.jpg/v1/fill/w_108,h_115,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/11062b_f518d79dfae24934aca8ef778c7cc7e7~mv2.jpg)\n\n![quadrat (800 x 800 px) (2).png](https://static.wixstatic.com/media/245f67_6a171052282447ad8ff9cc0f0b349f7d~mv2.png/v1/fill/w_429,h_217,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/quadrat%20(800%20x%20800%20px)%20(2).png)\n\n[JETZT ANGEBOT FAIRGLEICHEN](https://www.enwatt.de/pv-anfrage-installation)\n\n# PHOTOVOLTAIK STUTTGART -   DAS FAIRSTE ANGEBOT FÜR   IHRE SOLARANLAGE &  IHREN GELDBEUTEL\n\nUnabhängig werden, Energiekosten sparen und die Umwelt schützen – mit Ihrer eigenen Photovoltaikanlage. Als Experten für Photovoltaik in Stuttgart bieten wir Ihnen maßgeschneiderte Lösungen für die Installation Ihrer Solaranlage, von der ersten Beratung bis zur fachgerechten Montage durch unsere starken Netzwerkpartner.\n\n​\n\nInformieren Sie sich hier über die aktuellen [Fördermittel](https://www.enwatt.de/) & weitere wertvolle Tipps zur Errichtung Ihrer neuen PV-Anlage!\n\nStarten Sie noch heute in eine nachhaltige Zukunft und\n\n[sparen Sie viel Zeit & Geld](https://www.enwatt.de/) mit ENWATT.​​\n\n[UNVERBINDLICHE ANGEBOTE EINHOLEN](https://www.enwatt.de/pv-anfrage-installation)\n\nUNSERE MISSION\n\n## Ihr regionaler Partner für   Photovoltaik in Stuttgart & Umgebung\n\nUNSERE MISSION:\n\nOrientierung im Solar-Dschungel – Wir finden den richtigen PV-Partner für Sie, der Ihre Bedürfnisse versteht und Ihnen die beste Lösung bietet. 100% kostenlos.​​\n\n​\n\nDeutliche Preisvorteile & besseres Preisgefühl – durch den direkten Vergleich können Sie oft bis zu 40 % sparen und bekommen ein besseres Gefühl für den aktuellen Marktpreis!\n\n​\n\nIndividuelle Beratung & maßgeschneiderte Lösungen – speziell auf Ihre Bedürfnisse abgestimmt.\n\n​\n\nKurze Wege & bessere Terminverfügbarkeit – Ihr Ansprechpartner kommt aus Ihrer Umgebung\n\n​\n\nQualität durch Auswahl – nur geprüfte und erfahrene Installationspartner\n\n​\n\nWeniger Aufwand für Sie – Sie müssen nicht wochenlang selbst recherchieren oder Angebote einholen\n\n​​​​​\n\n​​​​​\n\n​​​Als langjähriger[Solartechnik-Anbieter](https://www.enwatt.de/pv-shop) haben wir bereits zahlreichen Kunden dabei geholfen, die perfekte Lösung für ihre Photovoltaikanlage zu finden – und das, ohne dass Sie sich mit der Vielzahl an Optionen überfordert fühlten. Durch unsere langjährige Erfahrung und unser starkes Netzwerk sorgen unsere Partner-Installateure dafür, dass der gesamte Prozess reibungslos und transparent verläuft.\n\n​​​\n\n[KOSTENLOS VERGLEICHEN & MEHR SPAREN](https://www.enwatt.de/pv-anfrage-installation)\n\nPARTNER\n\n![4.png](https://static.wixstatic.com/media/245f67_61e156ec8d7b4f7a85a9d9a40c6dff37~mv2.png/v1/fill/w_150,h_150,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/4.png)\n\n![1.png](https://static.wixstatic.com/media/245f67_8b6d1098e65b474b9bbc1e96b697f085~mv2.png/v1/fill/w_150,h_150,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/1.png)\n\n![2.png](https://static.wixstatic.com/media/245f67_4744738721d54df0bc91f4a0c4670c23~mv2.png/v1/fill/w_150,h_150,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/2.png)\n\n![6.png](https://static.wixstatic.com/media/245f67_c56cd13ad5a24024b10064fb86317c1f~mv2.png/v1/fill/w_150,h_150,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/6.png)\n\n![3.png](https://static.wixstatic.com/media/245f67_b2c65346bfc6469d88f10e9da6212bec~mv2.png/v1/fill/w_150,h_150,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/3.png)\n\n## Welche Photovoltaik Förderung   in Stuttgart gibt es aktuell?\n\n### Solaroffensive - Stuttgart\n\nDer Topf ist nocht nicht leer...\n\n​\n\n...die [\"Solaroffensive Stuttgart\"](https://www.stuttgart.de/leben/umwelt/energie/foerderprogramme/solaroffensive.php)unterstützt den Ausbau von Photovoltaikanlagen mit verschiedenen Förderprogrammen weiterhin:\n\n​\n\n​\n\n1\\. Förderung von Photovoltaikanlagen: ​​\n\n​\n\n- Förderung von bis zu 350 € pro kWp für Dach- und Fassadenanlagen.​\n\n- Förderung von bis zu 300 € pro kWh für Stromspeicher in Kombination mit PV-Anlagen.​\n\n- Förderung von bis zu 250 € pro Ladepunkt für vorgelagerte Ladeinfrastruktur in Verbindung mit PV-Anlagen sowie Stromspeicher​\n\n- Die Antragstellung erfolgt über den Online-Dienst [\"MeinServiceStuttgart\"](https://service.stuttgart.de/login/signup)\n\n\n​\n\n\\> Als Privatperson können Sie direkt starten und einen Förderantrag für Ihre Photovoltaikanlage oder Wärmepumpe in Stuttgart stellen.\n\n​\n\n​\n\n2\\. Steckerfertige Photovoltaikmodule (Balkonkraftwerke):\n\n​\n\n- Pauschale Förderung von 200 € pro Anlage.​\n\n- Inhaber der Bonuscard+ Kultur erhalten zusätzlich 100 €, also insgesamt 300 €.​\n\n- Weitere Informationen finden Sie auf der offiziellen Website der Stadt Stuttgart.​\n\n- Die Antragstellung erfolgt ebenfalls über den Online-Dienst [\"MeinServiceStuttgart\"](https://service.stuttgart.de/login/signup)\n\n\n​\n\n​\n\n3\\. Förderprogramm Detailberatung:\n\n​\n\n- Förderung von bis zu 5.000 € für Voruntersuchungen zur Eignung von Wärmepumpen und zur ganzheitlichen Gebäudesanierung.​\n\n- Voraussetzung ist ein individueller Sanierungsfahrplan (iSFP) oder ein Effizienzhaus-Nachweis.​\n\n- Weitere Informationen finden Sie auf der offiziellen Website der Stadt Stuttgart.​\n\n\n​\n\nJetzt Termin beim Energieberater in Stuttgart buchen\n\n​​​​​​​​​​\n\n​\n\nWir sind stets im Telefonaustausch mit dem Team der Solaroffensive Stuttgart und uns wurde bestätigt, dass die Angaben auf der [Webseite](https://www.stuttgart.de/leben/umwelt/energie/foerderprogramme/solaroffensive.php) immer aktuell sind!\n\n​\n\nBei Fragen -\n\nhier der direkte Ansprechpartner:\n\n​\n\n[0711 21688088](tel:0711 21688088)\n\n​\n\n[solaroffensive@stuttgart.de](mailto:solaroffensive@stuttgart.de)\n\n​​​\n\n[JETZT VERGLEICHEN & CLEVER SPAREN](https://www.enwatt.de/pv-anfrage-installation)\n\n### Was steckt hinter der Aktion der Stadt Stuttgart   zur Förderung von Photovoltaik?\n\n​Die Solaroffensive ist Teil des Stuttgarter Aktionsprogramms[„Weltklima in Not – Stuttgart handelt“](https://www.stuttgart.de/leben/umwelt/klima/klimastrategie/klima-aktionsprogramm/), das den Weg zur Klimaneutralität bis spätestens 2050 ebnen soll. Dafür wurden rund 15,9 Millionen Euro im Zeitraum 2020 bis 2023 bereitgestellt.\n\nIm Fokus steht insbesondere der Gebäudesektor, der durch Energieeinsparung und den Ausbau erneuerbarer Energien einen wichtigen Beitrag leisten soll. Die Stadt setzt dazu auf gezielte Förderprogramme und ehrgeizige energetische Standards. Auch städtische Gebäude spielen eine Vorreiterrolle – so sollen beispielsweise alle Schulen bis 2025 mit Solaranlagen ausgestattet werden. Aktuell betreibt die Stadt bereits rund 150 Photovoltaikanlagen und forciert deren Ausbau kontinuierlich.\n\n​​​\n\nFörderung Stuttgart\n\nTop\n\nKonditionen\n\nSolarshop. Große Auswahl. Sofort verfügbar.\n\n[ZUM PV-SHOP](https://www.enwatt.de/pv-shop)\n\n\\- DC / AC -\n\nPV\n\nAngebot\n\nRegional. Fachmännisch. Schnell.\n\n[JETZT VERGLEICHEN](https://www.enwatt.de/pv-anfrage-installation)\n\n## Was kostet eine   Solaranlage in Stuttgart?\n\nDie Kosten für eine Solaranlage in Stuttgart hängen von mehreren Faktoren ab – unter anderem von der Anlagengröße, der Dachfläche, dem Stromverbrauch und den gewählten Komponenten wie Wechselrichter oder Stromspeicher. Nicht zu vergessen - dem Weltmarkt (knappheit?)!\n\nUm Ihnen eine erste Orientierung zu geben, fassen wir die wichtigsten Preisfaktoren und typischen Kostenbereiche zusammen.\n\n​​​\n\n### Durchschnittliche Kosten für eine   Photovoltaikanlage in Stuttgart\n\nIn Stuttgart liegen die Durchschnittskosten für eine Solaranlageohne Speicher aktuell bei etwa:\n\n​\n\n- 4.000 € bis 9.000 € für kleinere PV-Anlagen (ca. 4–6 kWp) – ideal für Einfamilienhäuser mit geringerem Strombedarf​\n\n\n​\n\n- 9.000 € bis 16.000 € für mittelgroße Anlagen (ca. 7–10 kWp)​\n\n\n​\n\n- Ab 17.000 € für größere Anlagen mit hohem Eigenverbrauch oder gewerblicher Nutzung\n\n\n​\n\nWenn Sie sich zusätzlich für einen Stromspeicher entscheiden, sollten Sie mit zusätzlichen 4.000–15.000 € rechnen – abhängig von Kapazität und Qualität des Speichersystems.\n\n​\n\n​\n\n[JETZT CLEVER SEIN & VERGLEICHEN](https://www.enwatt.de/pv-anfrage-installation)\n\n### Diese Faktoren beeinflussen die Kosten\n\n​​​​​​\n\n- Art der Montage: Flachdach oder Schrägdach, Ziegel, Blech oder Spezialkonstruktionen haben unterschiedliche Anforderungen.​\n\n\n​\n\n- Verbrauchsprofil: Wer tagsüber viel Strom verbraucht, spart schneller – und kann auf größere Eigenverbrauchsanlagen setzen.\n\n\n​\n\n- Qualität der Komponenten: Hochwertige Module und Wechselrichter haben ihren Preis, bieten aber bessere Leistung und längere Lebensdauer.\n\n\n​\n\n- Stromspeicher: Für mehr Autarkie lohnt sich ein Speicher – erhöht aber den Investitionsaufwand. (Rechnet sich evtl. nicht immer!)​​​​\n\n\n​\n\n​\n\n### Wann amortisiert sich eine   Photovoltaikanlage?\n\nEine gut geplante Photovoltaikanlage in Stuttgart amortisiert sich in der Regel in 8–12 Jahren – je nach Verbrauch, Anlagengröße und Eigenverbrauchsquote. Mit aktuellen Strompreisen ist eine jährliche Ersparnis von 800 € bis 1.800 € realistisch.\n\nJe mehr Solarstrom Sie selbst nutzen, desto wirtschaftlicher ist Ihre Anlage. Mit einem Stromspeicher kann die Eigenverbrauchsquote auf bis zu 70 % steigen – das bedeutet deutlich weniger Stromkosten.\n\n​\n\n​\n\nFazit: Die Kosten für eine Solaranlage in Stuttgart sind individuell – aber planbar. ENWATT hilft Ihnen dabei, Transparenz zu bekommen, [PV-Angebote zu vergleichen](https://www.enwatt.de/pv-anfrage-installation) und die passende Lösung mit geprüften Partnerbetrieben aus der Region umzusetzen.\n\n​​​\n\n![Kunden Enwatt (17).jpg](https://static.wixstatic.com/media/245f67_1469d13a26624cb7a313ce55efa408cb~mv2.jpg/v1/fill/w_84,h_84,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/245f67_1469d13a26624cb7a313ce55efa408cb~mv2.jpg)\n\n![Kunden Enwatt (19).jpg](https://static.wixstatic.com/media/245f67_43d2a7fe72bf4233952aea2a36abad5b~mv2.jpg/v1/fill/w_81,h_81,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/245f67_43d2a7fe72bf4233952aea2a36abad5b~mv2.jpg)\n\n![Kunden Enwatt (13).jpg](https://static.wixstatic.com/media/245f67_d105deeac42044ea9109941291619176~mv2.jpg/v1/fill/w_81,h_81,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/245f67_d105deeac42044ea9109941291619176~mv2.jpg)\n\n![Kunden Enwatt (20).jpg](https://static.wixstatic.com/media/245f67_805eba129146473fb9d2690a13a036b8~mv2.jpg/v1/fill/w_84,h_84,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/245f67_805eba129146473fb9d2690a13a036b8~mv2.jpg)\n\nHAPPY KUNDEN\n\nEgal ob Klein- oder Großprojekt.\n\n​\n\nWir unterstützen Sie mit der richtigen Auswahl in Stuttgart & Umgebung.\n\n​\n\n[Sparen Sie jetzt clever.](https://www.enwatt.de/pv-anfrage-installation)\n\n![Kunden Enwatt (18).jpg](https://static.wixstatic.com/media/245f67_4e9bf9f5b52e4b76b74986fc4f86a5b8~mv2.jpg/v1/fill/w_81,h_81,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/245f67_4e9bf9f5b52e4b76b74986fc4f86a5b8~mv2.jpg)\n\n![Kunden Enwatt (14).jpg](https://static.wixstatic.com/media/245f67_92b1e4cb4e0043f68539b856f222cbfc~mv2.jpg/v1/fill/w_84,h_84,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/245f67_92b1e4cb4e0043f68539b856f222cbfc~mv2.jpg)\n\n![Kunden Enwatt (15).jpg](https://static.wixstatic.com/media/245f67_51903bf7825949efab37febdf9829696~mv2.jpg/v1/fill/w_81,h_81,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/245f67_51903bf7825949efab37febdf9829696~mv2.jpg)\n\n![Kunden Enwatt (16).jpg](https://static.wixstatic.com/media/245f67_0fd081e679e8474ba7188d97d6d76e85~mv2.jpg/v1/fill/w_81,h_81,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/245f67_0fd081e679e8474ba7188d97d6d76e85~mv2.jpg)\n\n## Wie erkenne ich den richtigen   Photovoltaik Installateur in Stuttgart?\n\nDie Entscheidung für eine Photovoltaikanlage ist ein wichtiger Schritt in Richtung Unabhängigkeit und Nachhaltigkeit – doch der Markt in Stuttgart ist groß und unübersichtlich. Zahlreiche Anbieter werben mit attraktiven Preisen, Versprechen zur Qualität oder schnellen Montagen. Doch wie trennt man die Spreu vom Weizen?\n\nHier zeigen wir Ihnen, worauf Sie bei der Auswahl Ihres Photovoltaik-Anbieters in Stuttgart achten sollten – und wie Sie Fehlentscheidungen vermeiden.\n\n​\n\n​\n\n1\\. Erfahrung und Spezialisierung in der Region Stuttgart\n\n​\n\n- bereits mehrere Projekte in der Region realisiert hat,\n\n- Referenzen aus Stuttgart oder Umgebung vorweisen kann,\n\n- die regionalen Vorschriften und Förderbedingungen kennt.\n\n\n​\n\n​\n\n2\\. Zertifizierungen, Qualitätssiegel & Mitgliedschaften\n\n​\n\n- Zertifizierungen wie z. B. TÜV, ZVEH oder DIN-Normen\n\n- Mitgliedschaften in Fachverbänden wie dem BSW-Solar\n\n- Auszeichnungen für Qualität, Kundenzufriedenheit oder Innovation\n\n\n​\n\n​\n\n3\\. Transparente Beratung & Angebotserstellung\n\n​\n\n- eine kostenlose und persönliche Erstberatung (idealerweise auch vor Ort),\n\n- eine transparente Aufschlüsselung der Kosten im Angebot,\n\n- individuelle Planung auf Basis Ihres Dachs, Verbrauchs und Ihrer Wünsche,\n\n- Hinweise auf mögliche Förderungen und steuerliche Vorteile aus.\n\n\n​\n\n​\n\n4\\. Nachvollziehbare Preise – keine Lockangebote\n\nExtrem günstige Angebote sind oft zu schön, um wahr zu sein. Achten Sie darauf, dass:\n\n​\n\n- alle Komponenten (Module, Wechselrichter, Speicher, Montage) im Angebot klar aufgeführt sind,\n\n- keine versteckten Kosten enthalten sind (z. B. Netzanschluss, Gerüst, Anmeldung beim Netzbetreiber, Festpreisgarantie?),\n\n- Sie ein gutes Preis-Leistungs-Verhältnis erhalten – nicht nur den niedrigsten Preis.\n\n\n​\n\n​\n\n5\\. Geprüfte Partner & klare Kommunikation\n\n​\n\n- einen festen Ansprechpartner, der Sie über den gesamten Prozess begleitet,\n\n- eine klare, regelmäßige Kommunikation per Telefon oder E-Mail,\n\n- die Zusammenarbeit mit geprüften Handwerksbetrieben aus der Region.\n\n\n​\n\n​\n\n6\\. Echte Kundenbewertungen & Referenzprojekte\n\n​\n\n- Bewertungen authentisch und detailliert sind,\n\n- es mehrere Referenzprojekte in Ihrer Nähe gibt,\n\n- der Anbieter offen über Erfahrungsberichte spricht und ggf. Kontakte zu bisherigen Kunden vermitteln kann.\n\n\n​\n\n​​​​​​​​​​​\n\n​​​\n\n## Unser Tipp: Photovoltaik Anbieter in Stuttgart    vergleichen - aber richtig!\n\n​​\n\n​\n\nGerade wenn Sie keine Zeit haben, sich durch unzählige Webseiten zu kämpfen, helfen wir von ENWATT Ihnen weiter: Wir vergleichen für Sie geprüfte Photovoltaik Anbieter aus Stuttgart und Umgebung – neutral, kostenlos und unverbindlich. So sparen Sie nicht nur Zeit, sondern finden genau den Partner, der zu Ihnen und Ihrem Projekt passt.\n\n​\n\n[Jetzt PV-Angebot anfordern & den besten Anbieter finden](https://www.enwatt.de/pv-anfrage-installation)\n\n​\n\n​\n\n​​​​​\n\n![](https://static.wixstatic.com/media/035244_881cbe4617f449cab844cb6a48b5fbeb~mv2_d_2475_2475_s_4_2.jpeg/v1/fill/w_110,h_110,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/035244_881cbe4617f449cab844cb6a48b5fbeb~mv2_d_2475_2475_s_4_2.jpeg)\n\n![Solarmodule auf dem Dach ](https://static.wixstatic.com/media/11062b_9d2bf705f4c048e8be0861e3b107a36d~mv2.jpg/v1/fill/w_122,h_46,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/11062b_9d2bf705f4c048e8be0861e3b107a36d~mv2.jpg)\n\n✓  Regionales Experten-Team​\n\n​\n\n✓  Oft bis zu 40% Ersparnis möglich​\n\n​\n\n✓  Extreme Zeitersparnis für Sie​\n\n​\n\n✓  Bis zu 5 x regionale Angebote ​​​​​​​\n\n## Ihre Vorteile   mit Enwatt\n\n[JETZT VERGLEICHEN](https://www.enwatt.de/pv-anfrage-installation)\n\n...sparen Sie sich lieber\n\nIhr harterarbeitetes\n\nGeld.\n\nFür sich.\n\n[JETZT CLEVER SPAREN](https://www.enwatt.de/pv-anfrage-installation)\n\n[Vergleichen Sie.](https://www.enwatt.de/pv-anfrage-installation)\n\nSonst zahlen Sie eventuell doppelt.\n\n​\n\nAber keine Sorge, es gibt noch genug Fachbetriebe die zu fairem Preis das beste Angebot für Sie haben. So dass, es immer noch eine\n\nWIN-WIN-SITUATION für jeden ist.\n\n​\n\n​\n\n​​​​​\n\n## SOLARPANELE KAUFEN   BEI ENWATT\n\n### PROJEKTE < EINSATZ PHOTOVOLTAIKANLAGE\n\nTRINA Solar\n\nBayrische Staatskanzlei\n\n[Mehr erfahren](https://www.enwatt.de/pv-module)\n\nJA Solar\n\n49MW Kraftwerk GB\n\n[Mehr erfahren](https://www.enwatt.de/pv-module)\n\nJINKO Solar\n\nAbu Dhabi 2GW\n\n[Mehr erfahren](https://gulfnews.com/business/energy/worlds-biggest-solar-power-plant-project-in-abu-dhabi-secures-funding-1.1608614046317)\n\n![Solarmodule auf dem Dach ](https://static.wixstatic.com/media/11062b_9d2bf705f4c048e8be0861e3b107a36d~mv2.jpg/v1/fill/w_147,h_55,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/11062b_9d2bf705f4c048e8be0861e3b107a36d~mv2.jpg)\n\n[NOCH FRAGEN?](https://www.enwatt.de/contact-3)\n\nTiem Le Funk\n\nHat alles super geklappt! Ich freue mich bereits die Solarmodule bei mir einzubauen! 100% Weiterempfehlung. Danke an das Enwatt Team. Top Service.\n\n[![Google logo.svg.png](https://static.wixstatic.com/media/245f67_3e6c6c8155a04d1db84229b295944485~mv2.png/v1/fill/w_142,h_48,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Google%20logo_svg.png)](https://www.google.com/search?q=enwatt&oq=ENWATT&aqs=chrome.0.69i59j0i13i131i433i512j69i59l2j0i13i131i433i512j0i13i433i512j0i13i512j0i13i433i512j0i13i131i433i512j0i13i512.1560j0j15&sourceid=chrome&ie=UTF-8#lrd=0x4799d9a6f1f8f7e5:0x24b5224487f872a1,1,,,)\n\n[Hermann Aldinger](https://www.google.com/maps/contrib/117811989485864187345?hl=de&sa=X&ved=2ahUKEwiT4Yq-wM77AhVT_rsIHV_HAnkQvvQBegQIARA9)\n\nSuper und sehr schnelle Anlieferung. Alles in bester Ordnung.\n\n[![Google logo.svg.png](https://static.wixstatic.com/media/245f67_3e6c6c8155a04d1db84229b295944485~mv2.png/v1/fill/w_142,h_48,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Google%20logo_svg.png)](https://www.google.com/search?q=enwatt&oq=ENWATT&aqs=chrome.0.69i59j0i13i131i433i512j69i59l2j0i13i131i433i512j0i13i433i512j0i13i512j0i13i433i512j0i13i131i433i512j0i13i512.1560j0j15&sourceid=chrome&ie=UTF-8#lrd=0x4799d9a6f1f8f7e5:0x24b5224487f872a1,1,,,)\n\n[Rene Graf](https://www.google.com/maps/contrib/111617265097342704435?hl=de&sa=X&ved=2ahUKEwiT4Yq-wM77AhVT_rsIHV_HAnkQvvQBegQIARBU)\n\nSehr kompetenter Ansprechpartner.\n\nDie Panels sind außergewöhnlich in Leistung und Preis. Gerne wieder. Sehr empfehlenswert.\n\n[![Google logo.svg.png](https://static.wixstatic.com/media/245f67_3e6c6c8155a04d1db84229b295944485~mv2.png/v1/fill/w_142,h_48,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Google%20logo_svg.png)](https://www.google.com/search?q=enwatt&oq=ENWATT&aqs=chrome.0.69i59j0i13i131i433i512j69i59l2j0i13i131i433i512j0i13i433i512j0i13i512j0i13i433i512j0i13i131i433i512j0i13i512.1560j0j15&sourceid=chrome&ie=UTF-8#lrd=0x4799d9a6f1f8f7e5:0x24b5224487f872a1,1,,,)\n\nWAS SAGEN UNSERE KUNDEN?\n\nMEHR REZENSIONEN [HIER](https://www.google.com/search?q=enwatt&oq=ENWATT&aqs=chrome.0.69i59j0i13i131i433i512j69i59l2j0i13i131i433i512j0i13i433i512j0i13i512j0i13i433i512j0i13i131i433i512j0i13i512.1560j0j15&sourceid=chrome&ie=UTF-8#lrd=0x4799d9a6f1f8f7e5:0x24b5224487f872a1,1,,,)\n\nbottom of page",
+            "screenshot": "https://storage.googleapis.com/firecrawl-scrape-media/screenshot-3cd423e9-6d62-44b2-8cc8-1a65f5a8b979.png?GoogleAccessId=scrape-bucket-accessor%40firecrawl.iam.gserviceaccount.com&Expires=1768112193&Signature=aU65HrL%2BSwjpOrBETF%2FVxT7CLKec8R4%2F8pJ%2BHmawJaFxjDlIEyM2LvbUtko%2BxPQq4odjS5J%2FsCRhGSzcSVhzoUE6syDM%2BVngF51GSLRud6Z9eu4dnZ4Hm%2Bzal5ah4Sl8wpHtq3UYy1teZGAxZOkFMJzy4tgrowqlOyI%2FX5xGS3M6op9%2BNLS3ptq6Q1wv9hMf%2F9m8aK%2FGYpDr7pW%2B28tG%2Bff9nsz9WqCJIqgBew3Izamo9MwY11PSJ3O%2BqKAPDtVWBQeuogELauPlY%2BjFykwlldVaTHNxfX9QZX6%2BJpsOIJ762iI7JtF9zb%2FsNTz6IOWjws2NpaHpyjr69SriUz2OGA%3D%3D",
+            "metadata": {
+              "description": "Photovoltaik Stuttgart - finden Sie den besten Installateur für Ihre Solaranlage. Jetzt Preise vergleichen & wertvolle Tipps mitnehmen! Enwatt - Ihr Solartechniker aus der Region.\n",
+              "google-site-verification": "lthwLBm_AhsID4nEIfAuCdirvmjWqfKGRf6rZpteXTE",
+              "twitter:card": "summary_large_image",
+              "twitter:title": "Photovoltaik Stuttgart - der Partner für Ihre Solaranlage",
+              "viewport": "width=device-width, initial-scale=1",
+              "og:url": "https://www.enwatt.de",
+              "twitter:image": "https://static.wixstatic.com/media/245f67_0431603b4197442681dd9a5896944394%7Emv2.png/v1/fit/w_2500,h_1330,al_c/245f67_0431603b4197442681dd9a5896944394%7Emv2.png",
+              "format-detection": "telephone=no",
+              "generator": "Wix.com Website Builder",
+              "og:description": "Photovoltaik Stuttgart - finden Sie den besten Installateur für Ihre Solaranlage. Jetzt Preise vergleichen & wertvolle Tipps mitnehmen! Enwatt - Ihr Solartechniker aus der Region.\n",
+              "twitter:description": "Photovoltaik Stuttgart - finden Sie den besten Installateur für Ihre Solaranlage. Jetzt Preise vergleichen & wertvolle Tipps mitnehmen! Enwatt - Ihr Solartechniker aus der Region.\n",
+              "og:site_name": "ENWATT",
+              "og:type": "website",
+              "ogSiteName": "ENWATT",
+              "language": "de",
+              "skype_toolbar": "skype_toolbar_parser_compatible",
+              "og:title": "Photovoltaik Stuttgart - der Partner für Ihre Solaranlage",
+              "og:image:width": "2500",
+              "og:image:height": "1330",
+              "og:image": "https://static.wixstatic.com/media/245f67_0431603b4197442681dd9a5896944394%7Emv2.png/v1/fit/w_2500,h_1330,al_c/245f67_0431603b4197442681dd9a5896944394%7Emv2.png",
+              "scrapeId": "019b87a5-fa18-70e8-a5ba-a5aadbf3486a",
+              "sourceURL": "https://www.enwatt.de/",
+              "url": "https://www.enwatt.de/",
+              "statusCode": 200,
+              "contentType": "text/html; charset=UTF-8",
+              "timezone": "America/New_York",
+              "proxyUsed": "basic",
+              "cacheState": "miss",
+              "indexId": "fc11ab6a-101d-427f-9cec-eb27940ef1e7",
+              "creditsUsed": 1,
+              "concurrencyLimited": true,
+              "concurrencyQueueDurationMs": 15053
+            },
+            "warning": "This scrape job was throttled at your current concurrency limit. If you'd like to scrape faster, you can upgrade your plan."
+          },
+          "url": "https://www.enwatt.de/",
+          "mobile_performance_score": 72,
+          "metrics": {
+            "first_contentful_paint": "3.0 s",
+            "largest_contentful_paint": "5.4 s",
+            "total_blocking_time": "0 ms",
+            "cumulative_layout_shift": "0",
+            "speed_index": "4.6 s"
+          },
+          "user_experience": "Unknown"
+        },
+        "binary": {},
+        "pairedItem": [
+          {
+            "item": 3
+          },
+          {
+            "item": 3,
+            "input": 1
+          }
+        ]
+      },
+      {
+        "json": {
+          "success": true,
+          "data": {
+            "markdown": "+49 711 88888-999\n\n[info@luxor-solar.com](mailto:info@luxor-solar.com)\n\n* * *\n\n- [MODULES](https://www.luxor.solar/en/news-details/intersolar-europe-2025-int.html)\n\n[WITHOUT COMPROMISE](https://www.luxor.solar/en/news-details/intersolar-europe-2025-int.html)\n\n![EUPD 2025](https://www.luxor.solar/assets/images/7/2025-SPA-TBPV-DE-e0e2ca94.png)\n\n- [![Eco Line Glass-Glass Modules withstand up to 6000 pa pressure-& 4000 pa tensile load](https://www.luxor.solar/assets/images/b/6000-4000-LX-EL-9ceea869.png)](https://www.luxor.solar/en/solar-modules/6000pa-4000pa-pressure-and-tensile-load.html)\n[ECO LINE GLAS-GLAS MODULES](https://www.luxor.solar/)\n\n[WITHSTAND UP TO 6000 PA / 4000 PA](https://www.luxor.solar/)\n\n[PRESSURE- & TENSILE LOAD](https://www.luxor.solar/)\n\n- [SUSTAINABILITY](https://www.luxor.solar/en/sustainability.html)\n\n[DRIVEN BY CONVICTION](https://www.luxor.solar/en/sustainability.html)\n[![EcoVadis Silber zertifiziert](https://www.luxor.solar/files/luxor/img/ecovadis-25-300.png)](https://www.luxor.solar/en/sustainability/environmental-climate-protection.html)\n- MORE\n\n\nPERMANENTLY MORE\n\n[ECO LINE HJT MODULES](https://www.luxor.solar/en/solar-modules/eco-line-gg/heterojunction-glass-glass-bifacial-modules.html)\n\n- Reference\n\n\n\n58 MWp with Eco Line M144 HC BiF\n\nIssigau \\| Germany\n\n\n\n[Read more](https://www.luxor.solar/en/pv-power-plants/luxor-solar-modules/58-mwp-issigau-germany.html)\n\n- [LUXOR SOLAR](https://www.luxor.solar/de/solar-modul-hersteller.html)\n\n[PREMIUM SOLAR MODULES](https://www.luxor.solar/en/solar-modules.html)\n\n\nW/O COMPROMISE\n\nEcoVadis (en)\n\n- [ECO LINE HJT](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/heterojunction-glass-glass-bifacial-modules.html \"ECO LINE N-TYPE HJT GLASS-GLASS SOLAR MODULES\")\n- [ECO LINE TOPCon](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/glass-glass-bifacial-modules.html \"ECO LINE N-TYPE TOPCon SOLAR MODULES\")\n- [BASE LINE](https://www.luxor.solar/en/base-line-solarmodules.html \"BASE LINE TOPCON GLASS-GLASS BIFACIAL\")\n- [SPECIAL LINE](https://www.luxor.solar/en/solar-modules/special-line/special-line-modules.html \"SPECIAL LINE SOLAR MODULES\")\n\n[![ECO LINE N-Type HJT Glass-Glass solar modules](https://www.luxor.solar/files/luxor/2024/LX-ECO-HJT-TEASER-2024.jpg)](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/heterojunction-glass-glass-bifacial-modules.html)\n\n### [ECO LINE HJT](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/heterojunction-glass-glass-bifacial-modules.html)\n\nN-TYPE HJT Glass-glass solar modules\n\n30 YEARS WARRANTY\n\n[![ECO LINE N-TYPE TOPCon Solar-modules](https://www.luxor.solar/files/luxor/2024/LX-ECO-TOPCon-TEASER-2024.jpg)](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/glass-glass-bifacial-modules.html)\n\n### [ECO LINE TOPCON](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/glass-glass-bifacial-modules.html)\n\nN-TYPE TOPCon Glass-glass modules\n\n30 YEARS WARRANTY\n\n[![BASE LINE N-TYPE TOPCon solar-modules](https://www.luxor.solar/files/luxor/2024/LX-BL-ALL-SERIES-TEASER-2025.jpg)](https://www.luxor.solar/en/base-line-solarmodules.html)\n\n### [BASE LINE](https://www.luxor.solar/en/base-line-solarmodules.html)\n\nN-TYPE TOPCon Glass-glass modules\n\nUP TO 30 YEARS WARRANTY\n\n[![LUXOR SOLAR SPECIAL LINE Solar-modules](https://www.luxor.solar/files/luxor/2024/LX-SPECIAL-SERIES-TEASER-2024.jpg)](https://www.luxor.solar/en/solar-modules/special-line/special-line-modules.html)\n\n### [SPEZIAL LINE](https://www.luxor.solar/en/solar-modules/special-line/special-line-modules.html)\n\nOff-Gid & individually manufactured modules\n\n## PV modules in applications\n\n\\> 1MW\n\n![](https://www.luxor.solar/files/luxor/referenzen/luxorsolar-grossanlagen.jpg)\n\n#### >1MW - INDUSTRIAL PLANTS\n\n- [**Eco Line N-Type TOPCon**](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/glass-glass-bifacial-modules.html)\n- [**Eco Line N-Type HJT**](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/heterojunction-glass-glass-bifacial-modules.html)\n- [**Base Line N-Type TOPCon**](https://www.luxor.solar/en/base-line-solarmodules.html)\n- [**Eco Line Bifacial**](https://www.luxor.solar/en/solar-modules/eco-line/bifacial-white-mesh.html)\n\n<1MW\n\n![](https://www.luxor.solar/files/luxor/referenzen/luxor-solar-gewerbeobjekte.jpg)\n\n#### <1MW - COMMERCIAL PLANTS\n\n- [**Eco Line N-Type HJT**](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/heterojunction-glass-glass-bifacial-modules.html)\n- [**Eco Line N-Type TOPCon**](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/glass-glass-bifacial-modules.html)\n- [**Base Line N-Type TOPCon**](https://www.luxor.solar/en/base-line-solarmodules.html)\n- [**Eco Line Bifacial**](https://www.luxor.solar/en/solar-modules/eco-line/bifacial-white-mesh.html)\n\n<30KW\n\n![](https://www.luxor.solar/files/luxor/referenzen/luxor-solar-wohngenbauede.jpg)\n\n#### <30KW - RESIDENTIAL PLANTS\n\n- [**Eco Line N-Type HJT**](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/heterojunction-glass-glass-bifacial-modules.html)\n- [**Eco Line N-Type TOPCon**](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/glass-glass-bifacial-modules.html)\n- [**Eco Line NON-REFLECT**](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/non-reflect-m108-420-440wp.html)\n- [**Eco Line Half-Cell**](https://www.luxor.solar/en/solar-modules/eco-line/eco-line-half-cell.html)\n\nYOUR MODULE\n\n![](https://www.luxor.solar/files/luxor/referenzen/Solarmodule-offgrid.jpg)\n\n#### SPECIALIZED PV-SYSTEMS\n\nLuxor Solar produces special solutions for solar modules, tailor-made for your specific needs. We develop and ...\n\n## News and Updates\n\n[![Creditreform Confirms Again Luxor Solar GmbH's Outstanding Creditworthiness](https://www.luxor.solar/assets/images/2/LX-crefo-2025-8x6-T-fcb5b375.jpg)](https://www.luxor.solar/en/news-details/crefozert-for-luxor-solar-2025-2026.html)\n\n16Dec2025\n\n2025.12.16 13:04\n\n###### [CrefoZert for Luxor Solar](https://www.luxor.solar/en/news-details/crefozert-for-luxor-solar-2025-2026.html \"Read the article: CrefoZert for Luxor Solar\")\n\nLuxor Solar Again Recognized for Excellent Creditworthiness and Financial ...\n\n2025.12.16 13:04\n\n[![AVAILABLE NOW >>> Eco Line TC GG Black Frame M108 with 470 Wp ...](https://www.luxor.solar/assets/images/9/0000-25-EL-TC-GG-M108-470W-182R-teaser-a9351a45.jpg)](https://www.luxor.solar/en/solar-modules/eco-line-topcon-glass-glass-black-frame-m108r-470w-solar-module.html)\n\n06Nov2025\n\n2025.11.06 09:42\n\n###### [ECO LINE M108 WITH 470 WP](https://www.luxor.solar/en/solar-modules/eco-line-topcon-glass-glass-black-frame-m108r-470w-solar-module.html \"Read more on en/solar-modules/eco-line-topcon-glass-glass-black-frame-m108r-470w-solar-module.html\")\n\nAVAILABLE NOW >>> Eco Line TC GG Black Frame M108 with 470 Wp ...\n\n2025.11.06 09:42\n\n[![EcoVadis certified 2025](https://www.luxor.solar/files/luxor/img/2025/0001-ecovadis-25-news.jpg)](https://www.luxor.solar/en/sustainability/environmental-climate-protection.html)\n\n31Oct2025\n\n2025.10.31 11:00\n\n###### [EcoVadis certified](https://www.luxor.solar/en/sustainability/environmental-climate-protection.html \"Read the article: EcoVadis certified\")\n\nSustainability with distinction – Luxor Solar among the top 15 % ...\n\n2025.10.31 11:00\n\n[![ECO LINE GLASS-GLASS PASS IEC 61215 HAIL TEST WITH 45 mm HAILSTONE AT 110.5 KM/H](https://www.luxor.solar/assets/images/a/2508-EL-hail-7732e3a7.jpg)](https://www.luxor.solar/en/solar-modules/eco-line-glass-glass-modules-pass-45mm-hailstone-test-at-110-km-h.html)\n\n05Aug2025\n\n2025.08.05 12:09\n\n###### [45 mm HAILSTONE AT 110.5 KM/H](https://www.luxor.solar/en/solar-modules/eco-line-glass-glass-modules-pass-45mm-hailstone-test-at-110-km-h.html \"Read the article: 45 mm HAILSTONE AT 110.5 KM/H\")\n\nECO LINE glass-glass modules pass harder hail test ...\n\n2025.08.05 12:09\n\n## About LUXOR SOLAR\n\n![LUXOR SOLAR GmbH](https://www.luxor.solar/files/luxor/slider/production/weltkarte_1024x768px_EN.jpg)\n\n[![LUXOR SOLAR GmbH](https://www.luxor.solar/files/luxor/slider/production/weltkarte_1024x768px_EN.jpg)](https://www.luxor-solar.com/en/solar-modules-manufacturer.html)\n\n### LUXOR SOLAR GmbH\n\n[Read more](https://www.luxor.solar/en/solar-modules-manufacturer.html)\n\n![THE RELIABLE SOLAR BRAND](https://www.luxor.solar/files/luxor/slider/production/Top-Brand-PV_1024x719px.jpg)\n\n### THE RELIABLE SOLAR BRAND\n\n[Read more](https://www.luxor.solar/en/solar-modules-manufacturer.html)\n\n![PREMIUM PV MODULES](https://www.luxor.solar/files/luxor/img/luxor-garantieplus-1024.jpg)\n\n[![PREMIUM PV MODULES](https://www.luxor.solar/files/luxor/img/luxor-garantieplus-1024.jpg)](https://www.luxor.solar/en/solar-modules.html)\n\n### PREMIUM PV MODULES\n\n[Read more](https://www.luxor.solar/en/solar-modules.html)\n\n![SUSTAINABILITY](https://www.luxor.solar/files/luxor/img/0001-lx-nachhaltigkeit-teaser-H01.jpg)\n\n[![SUSTAINABILITY](https://www.luxor.solar/files/luxor/img/0001-lx-nachhaltigkeit-teaser.jpg)](https://www.luxor.solar/en/sustainability.html)\n\n### SUSTAINABILITY\n\n[Driven by conviction](https://www.luxor.solar/en/sustainability.html)\n\nLuxor Solar \\| Facts & figures\n\n![](https://www.luxor.solar/files/luxor/img/icon_4_white.svg)\n\n### +85\n\n### Countries represented\n\n![](https://www.luxor.solar/files/luxor/img/icon_1_white.svg)\n\n### 28+\n\n### Solar-modules types\n\n![](https://www.luxor.solar/files/luxor/img/icon_2_white.svg)\n\n### 18\n\n### Years in the market\n\n[![CO2 neutral website](https://www.luxor.solar/files/luxor/2024/co2nw_logo_en.svg)](https://www.co2neutralwebsite.com/certificate/7548/en)\n\n[Share on Facebook](https://www.luxor.solar/_contao/share?p=facebook&u=https%3A%2F%2Fwww.luxor.solar%2Fen%2F&t= \"Share on Facebook\")[Share on Xing](https://www.xing.com/social_plugins/share?url=https%3A%2F%2Fwww.luxor.solar%2Fen%2F \"Share on Xing\")[Share on LinkedIn](https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Fwww.luxor.solar%2Fen%2F \"Share on LinkedIn\")[Share via whatsapp](whatsapp://send?text=https://www.luxor.solar/en/ \"Share via whatsapp\")\n\n[![EUPD TOP BRAND PV - modules - Germany](https://www.luxor.solar/files/luxor/eupd/EUPD_Research_Siegel_Modules_GER.png)](https://www.lx-4.me/TP25)\n\n© 2026 LUXOR SOLAR \\| [ADVIGA](https://www.adviga.agency/)\n\n[Data privacy](https://www.luxor.solar/en/data-privacy.html) [GPC](https://www.luxor.solar/en/gpc.html) [GSTC](https://www.luxor.solar/en/gstc.html) [Imprint](https://www.luxor.solar/en/imprint.html)\n\n- [SOLAR MODULES](https://www.luxor.solar/en/solar-modules.html \"SOLAR MODULES\")\n  - [ECO LINE HJT](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/heterojunction-glass-glass-bifacial-modules.html \"ECO LINE N-TYPE HJT GLASS-GLASS SOLAR MODULES\")\n    - [ECO LINE HJT GG BiF](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/heterojunction-glass-glass-bifacial-modules.html \"ECO LINE HJT GLASS-GLASS BIFACIAL - Solar modules\")\n    - [ECO LINE HJT GG BiF M182R](https://www.luxor.solar/en/solar-modules/eco-line-ntype-hjt/eco-line-n-type-hjt-gg-bif-m182r-cell.html \"ECO LINE HJT GLASS-GLASS BIFACIAL - with M182R+ cells\")\n  - [ECO LINE TOPCon](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/glass-glass-bifacial-modules.html \"ECO LINE N-TYPE TOPCon SOLAR MODULES\")\n    - [ECO LINE TOPCON GG BiF](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/glass-glass-bifacial-modules.html \"ECO LINE TOPCON GLASS-GLASS BIFACIAL - Solar modules\")\n    - [ECO LINE TOPCON GG BiF M182R](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/gg-bif-m182r-cells.html \"ECO LINE TOPCON GLASS-GLASS BIFACIAL - with M182R cells\")\n    - [ECO LINE TOPCON NON REFLECT](https://www.luxor.solar/en/solar-modules/eco-line-ntype-topcon/non-reflect-m108-420-440wp.html \"ECO LINE TOPCON NON REFLECT\")\n  - [ECO LINE SECURE](https://www.luxor.solar/en/solar-modules/eco-line-secure-din-18008.html \"Eco Line Secure - DIN 18008 Solar modules\")\n  - [BASE LINE](https://www.luxor.solar/en/base-line-solarmodules.html \"BASE LINE TOPCON GLASS-GLASS BIFACIAL\")\n  - [SPECIAL LINE](https://www.luxor.solar/en/solar-modules/special-line/special-line-modules.html \"SPECIAL LINE SOLAR MODULES\")\n    - [SPECIAL LINE M + P](https://www.luxor.solar/en/solar-modules/special-line/special-line-modules.html \"SPECIAL LINE - Individually manufactured solar modules\")\n    - [SOLO LINE 36](https://www.luxor.solar/en/solar-modules/special-line/solo-line-36.html \"SOLO LINE - SOLAR MODULES\")\n    - [ECO LINE SMART](https://www.luxor.solar/en/solar-modules/special-line/eco-line-smart.html \"ECO LINE SMART - SOLAR MODULES\")\n- [TECHNOLOGY](https://www.luxor.solar/en/solar-module-technology/n-type-heterojuction-technology.html \"TECHNOLOGY\")\n  - [HETEROJUCTION](https://www.luxor.solar/en/solar-module-technology/n-type-heterojuction-technology.html \"HETEROJUCTION TECHNOLOGY\")\n    - [LCF - LIGHT CONVERSION FILM](https://www.luxor.solar/en/solar-module-technology/lcf-light-conversion-film.html \"LCF - LIGHT CONVERSION FILM TECHNOLOGY\")\n  - [N-TYPE TOPCON](https://www.luxor.solar/en/solar-module-technology/n-type-topcon-cell-technology.html \"N-TYPE TOPCON CELL TECHNOLOGY\")\n  - [BIFACIAL](https://www.luxor.solar/en/solar-module-technology/bifacial.html \"BIFACIAL\")\n- [COMPANY](https://www.luxor.solar/en/solar-modules-manufacturer.html \"SOLAR MODULE MANUFACTURER SINCE 2007\")\n  - [News](https://www.luxor.solar/en/news.html \"News\")\n  - [Sustainability](https://www.luxor.solar/en/sustainability.html \"Sustainability / Environmental & Climate Protection / Social Commitment / Governance & Values\")\n    - [Environmental & Climate Protection](https://www.luxor.solar/en/sustainability/environmental-climate-protection.html \"Environmental & climate protection – EcoVadis certified + CO₂ savings since 2007\")\n    - [Social commitment](https://www.luxor.solar/en/sustainability/social-commitment.html \"Social commitment – sport and promoting young talent\")\n    - [Governance & Values](https://www.luxor.solar/en/sustainability/governance-values.html \"Governance & Values - Diversity Charter\")\n- [REFERENCES](https://www.luxor.solar/en/pv-power-plants.html \"References\")\n- [DOWNLOADS](https://www.luxor.solar/en/downloads.html \"Downloads\")\n  - [Data sheets](https://www.luxor.solar/en/downloads.html \"Data sheets\")\n  - [Forms](https://www.luxor.solar/en/downloads.html#formsdl \"Forms\")\n  - [Warranties](https://www.luxor.solar/en/downloads.html#warranties \"Warranties\")\n  - [Installation manuals](https://www.luxor.solar/en/downloads.html#manuals \"Installation manuals\")\n  - [Certificates](https://www.luxor.solar/en/downloads.html#certificates \"Certificates\")\n- [CONTACT](https://www.luxor.solar/en/contact.html \"Contact\")\n\nSearch\n\nKeywords\n\n[Top](https://www.luxor.solar/en/#contentwrapper \"Top\")\n\npreviousnextstart slideshow",
+            "screenshot": "https://storage.googleapis.com/firecrawl-scrape-media/screenshot-61f02e68-7bf6-41b4-bb13-270ff309dab0.png?GoogleAccessId=scrape-bucket-accessor%40firecrawl.iam.gserviceaccount.com&Expires=1768112184&Signature=Q35iJXeMaJbkSpRJfBTpmCoNgjy%2Fr8njij90z3zIK7vxX2CnBMpYi7ms31T1lVfl6Dd%2Bk7cny0z0KhOIBKvMYUQ3G84oX3tgh3t4tfyK1DlOkJxV55cRzrC6lAgmokNPRlD%2BdgGDHe5YLRBIoQ1E0scwvcsoumIUTtFYNgotfClKpFO73RZQPGdrY%2BBkkqpV3Q2eUmfqajOuHtEmGo%2FaIcuC8A356O1HoDSPn9r9lKM76kvrl7u1SwI%2Fk8hB3RHmIr57i1s0Gh1ZkLTcOZ%2FAcsqMNdcekwe3JgrxGtgfd4gxDOJqR7LhPT7OgqsTov7ykgRvkjzu8lJfWTYjEkW%2FdA%3D%3D",
+            "metadata": {
+              "robots": "index,follow",
+              "msapplication-TileColor": "#ffffff",
+              "og:image:height": "315",
+              "og:image:width": "600",
+              "og:title": "SOLAR MODULE MANUFACTURER SINCE 2007 - LUXOR SOLAR",
+              "application-name": "LUXOR SOLAR",
+              "generator": "Contao Open Source CMS",
+              "og:url": "https://www.luxor.solar/en/",
+              "keywords": "",
+              "language": "en",
+              "apple-mobile-web-app-title": "LUXOR SOLAR",
+              "ogDescription": "SOLAR MODULE MANUFACTURER SINCE 2007",
+              "ogUrl": "https://www.luxor.solar/en/",
+              "geo.region": "DE-BW",
+              "theme-color": "#be9f56",
+              "og:image": "https://www.luxor.solar/files/luxor/fav/og-image.jpg",
+              "og:description": "SOLAR MODULE MANUFACTURER SINCE 2007",
+              "title": "SOLAR MODULE MANUFACTURER SINCE 2007 - LUXOR SOLAR",
+              "geo.position": "48.776052;9.172127",
+              "ogImage": "https://www.luxor.solar/files/luxor/fav/og-image.jpg",
+              "ogTitle": "SOLAR MODULE MANUFACTURER SINCE 2007 - LUXOR SOLAR",
+              "geo.placename": "Stuttgart",
+              "description": "SOLAR MODULE MANUFACTURER SINCE 2007",
+              "ICBM": "48.776052, 9.172127",
+              "favicon": "https://www.luxor.solar/files/luxor/fav/favicon-32x32.png?v=LX21",
+              "scrapeId": "019b87a5-fa29-7468-ba6f-abd60c107b4d",
+              "sourceURL": "https://www.luxor.solar/",
+              "url": "https://www.luxor.solar/en/",
+              "statusCode": 200,
+              "contentType": "text/html; charset=utf-8",
+              "timezone": "America/New_York",
+              "proxyUsed": "basic",
+              "cacheState": "miss",
+              "indexId": "e99f4843-ba28-4677-ad4a-8624122a3b3a",
+              "creditsUsed": 1,
+              "concurrencyLimited": true,
+              "concurrencyQueueDurationMs": 9046
+            },
+            "warning": "This scrape job was throttled at your current concurrency limit. If you'd like to scrape faster, you can upgrade your plan."
+          },
+          "url": "https://www.luxor.solar/en/",
+          "mobile_performance_score": 60,
+          "real_user_experience": "AVERAGE",
+          "metrics": {
+            "first_contentful_paint": "3.0 s",
+            "largest_contentful_paint": "16.5 s",
+            "total_blocking_time": "20 ms",
+            "cumulative_layout_shift": "0.001",
+            "speed_index": "13.2 s"
+          },
+          "user_experience": "AVERAGE"
+        },
+        "binary": {},
+        "pairedItem": [
+          {
+            "item": 4
+          },
+          {
+            "item": 4,
+            "input": 1
+          }
+        ]
+      }
+    ]
+  },
+  "connections": {
+    "Seraper": {
+      "main": [
+        [
+          {
+            "node": "shorten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "shorten": {
+      "main": [
+        [
+          {
+            "node": "Remove non Websites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Firecrawl": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove non Websites": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Page speed": {
+      "main": [
+        [
+          {
+            "node": "Cleaner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleaner": {
+      "main": [
+        [
+          {
+            "node": "Error Corrector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Firecrawl",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Page speed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail  collector": {
+      "main": [
+        [
+          {
+            "node": "Arrange Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scraped Leads": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Error Corrector": {
+      "main": [
+        [
+          {
+            "node": "merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "merge": {
+      "main": [
+        [
+          {
+            "node": "Adding to Scrap Leads",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Seraper",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scraped Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e28d429f-45ce-4553-99af-28ed43306eeb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "42cfc8b2f8ba6dfa751c4c0dcc5c261fe5214be7b7d66103f9f273def0516b31"
+  },
+  "id": "81Q8nz6RhLeEaTOv",
+  "tags": []
+}

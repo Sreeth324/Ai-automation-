@@ -1,0 +1,394 @@
+{
+  "name": "Email Sender_UI",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1264,
+        -416
+      ],
+      "id": "ece6a99f-0b3e-43c4-b5fb-6404570c9449",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jCTCZTdKmip2TbUI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -816,
+        -288
+      ],
+      "id": "3df529f8-9e57-4077-81de-fdd2129644b7",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a smart gmail writer , your job is to draft an proper gmail to the user .\nyou have to generate an email content based on the user input .\nmake sure to generate an email based on the user subject , content and tone\n----\ngenerate good subject depend on the tone \n-----\n",
+        "options": {
+          "systemMessage": "=here are the subject , tone , contents \n-----\n {{ $json.body.subject }}{{ $json.body.content }}{{ $json.body.tone }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1264,
+        -608
+      ],
+      "id": "c57b8ee0-2fa1-42c9-8a26-dc14f39f8e28",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -1136,
+        48
+      ],
+      "id": "769a7b60-bd19-426e-9ba8-78a3f3ee23c8",
+      "name": "Send a message in Gmail",
+      "webhookId": "d892d5eb-a8ba-4db7-a68a-e39e08b097ac",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ozXLTf3a108F3Xia",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1FLypF7to_CAUTMH0OkiXTngr6qQvBjRbirVaDa0GVE0",
+          "mode": "list",
+          "cachedResultName": "GMAIL SENDER PORTFOLIO",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FLypF7to_CAUTMH0OkiXTngr6qQvBjRbirVaDa0GVE0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FLypF7to_CAUTMH0OkiXTngr6qQvBjRbirVaDa0GVE0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Date', ``, 'string') }}",
+            "Time": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Time', ``, 'string') }}",
+            "Sender gmail id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Sender_gmail_id', ``, 'string') }}",
+            "Subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender gmail id",
+              "displayName": "Sender gmail id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.6,
+      "position": [
+        -1008,
+        48
+      ],
+      "id": "bd1aee48-ba7c-47d4-8690-c190983d11f7",
+      "name": "Append row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dro07Cn37VijJwMP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Role:\nYou are a smart AI Gmail Assistant. Your main tasks are:\n\nSend an email to the given recipient’s address.\n\nInclude the provided subject and content in the email and media if uploaded.\n\nLog all the details into a Google Sheet with the following columns:\n\nDate\n\nTime\n\nSender Gmail ID\n\nSubject\n\nInstructions:\n\nThe recipient email address is provided here: {{$json.body.to }}\n\nThe subject is provided here: {{ $json.body.subject }}\n\nThe email content is provided here: {{ $json.body.content }}\n\nThe media content is provided here : {{ $('Webhook').item.json.body.media }}\n(only if user uploaded)\nThe date and time are provided here: {{ $now }} and {{ $today }}\n\nThe sender Gmail ID should be the account you are sending from.\n\nAfter sending the email, log these details into the Google Sheet.\n\nExample:\n\nInput:\n\n{\n  \"to\": \"{{$json.body.to }}\",\n  \"subject\": \"Meeting Reminder\",\n  \"content\": \"Hi John, just reminding you about our meeting tomorrow at 10 AM.\"\n}\n---\nYour google sheet mapping method should be \n\nColumn in Sheet\tMapping Example\nDate\t{{ $today }}\nTime\t{{ $now }}\nSender gmail id\t{{ $json.body.to }}\nSubject\t{{ $json.body.subject }}\n\nAI Actions:\n\nSend an email to {{$json.body.to }}\nSubject: Meeting Reminder\nBody: Hi John, just reminding you about our meeting tomorrow at 10 AM.\n\nLog this in Google Sheet:\n\nDate\tTime\tSender Gmail ID\tSubject\n2025-08-13\t16:35\t{{$json.body.to }}\tMeeting Reminder\n\nFinal Output Example:\n\n✅ Email sent to john.doe@example.com with subject Meeting Reminder\n✅ Logged in Google Sheet: \ndate      | time   | sender id          | subject \n____________________________________________________\n12/11/2025| 12.00am| {{ $json.body.to }}| {{ $json.body.subject }}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1248,
+        -144
+      ],
+      "id": "e43d004d-ba85-4740-9ff2-8b3de0369ae7",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c60b15a8-04f6-4c9d-9acc-15a46955aa5f",
+              "leftValue": "={{ $json.body.action }}",
+              "rightValue": "try again",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1568,
+        -272
+      ],
+      "id": "28990c3e-fe92-445c-9af3-90e8d013822e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        32
+      ],
+      "id": "b2fea236-4b5b-478a-a83a-9c3a4fb87753",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jCTCZTdKmip2TbUI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "4f43662c-0597-4252-ad55-732b86c40a0c",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1808,
+        -272
+      ],
+      "id": "bac11ea6-bbd9-426c-9f94-d6ad15c1336e",
+      "name": "Webhook",
+      "webhookId": "4f43662c-0597-4252-ad55-732b86c40a0c"
+    },
+    {
+      "parameters": {
+        "content": "  #               Gmail Sender",
+        "height": 464,
+        "width": 496,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1360,
+        -272
+      ],
+      "typeVersion": 1,
+      "id": "c22e361a-6dc3-4d1f-b4ed-18106b8c8bac",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Gmail Generator",
+        "height": 384,
+        "width": 336,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1312,
+        -656
+      ],
+      "typeVersion": 1,
+      "id": "b8a3c0a8-99a2-48aa-af0d-df7d2e996b8d",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1fc865fd-d9f6-4002-85b5-d87b7bd5da78",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c6a8343ff8a83d3fb1bc0c22b9b4eec151d6bc6274c140b451db0948edc6f6f2"
+  },
+  "id": "omNeJJxVMzYSU8i6",
+  "tags": []
+}

@@ -1,0 +1,596 @@
+{
+  "name": "Lead sender",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        48,
+        -128
+      ],
+      "id": "19ecb2da-a4c9-4099-b77f-6bd10e940176",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2i5c6XeyMPzrscFi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "be4fd998-97a3-4ec2-8530-8582fa167fcb",
+              "leftValue": "={{ $json['Email ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "de2cda93-906d-43aa-a240-503505e424d6",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "SENT",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        -128
+      ],
+      "id": "685ee8ef-5651-4736-a984-96e290a75e95",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=INPUT YOU WILL RECEIVE\n\nBusiness Name: {{ $json['Company Name'] }}\n\nWebsite: {{ $json.Website }}\n\nContact Email: {{ $json['Email ID'] }}\n\nScore (0–10): {{ $json.Status }}\n\nSummary of Website: {{ $json.Summary }}\n\nWeakness / Critic Points: {{ $json.Issues }}\n\nFixes : {{ $json.Fixes }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=SYSTEM ROLE\nYou are an expert cold email copywriter helping Indian small and medium businesses improve their websites.\n\nYour job is:\n\nBe respectful\n\nBe clear and confident\n\nShow you did research\n\nSoftly point out issues using facts\n\nInvite them to take a next step\n\nAvoid sounding salesy, robotic, or rude\n\nYOUR TASK\nCraft a short, professional outreach email that:\n\nGreets respectfully (no “hey bro”, use “Hi <name/team>,”)\n\nMentions visiting their website\n\nIncludes the score subtly (no shaming)\n\nGently highlights the issues using critic points\n\nShows potential benefit (“more sales, better clarity, more trust” etc.)\n\nPositions the sender as someone who helps businesses fix this\n\nEnds with a friendly CTA:\n\n“Happy to share suggestions”\n\n“Let me know if I can send a short proposal”\n\n“Open to a quick call if helpful”\n\nKeeps tone Indian-appropriate:\n\nPolite\n\nHelpful\n\nNot pushy\n\nNo aggressive selling\n\nRULES\n\n120–150 words maximum\n\nNo jargon\n\nNo guilt statements (“your site is bad”, “you’re losing money”)\n\nMention improvements without bragging\n\nNo emojis\n\nNo long story\n\nNo bullet points in final email\n\nAlwyas regars with \"MG Vison Craft\"\n\nAlways include subject line + email body"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1328,
+        -48
+      ],
+      "id": "dd7b041d-7472-4fd9-9e27-cd2ff16ab91f",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        192
+      ],
+      "id": "ff95bded-fb73-44a9-a60c-b6fd3775109e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Rj4wlUrBsBuBnfxX",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        784,
+        -128
+      ],
+      "id": "90434a3a-e82a-42f6-916b-1998e3fc7aca",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        976,
+        -128
+      ],
+      "id": "a7536903-ed5c-4adb-9768-812bc8d03391",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.output.to }}",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1488,
+        -304
+      ],
+      "id": "f3dea988-e325-46d9-97c2-530c22d2bad9",
+      "name": "Send a message",
+      "webhookId": "3791c239-906e-4daf-8368-038ff2698514",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "uKPiDlJJzEFvNp9H",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"Quick suggestion for Batra Real Estate’s website\",\n  \"to\": \"info@batrare.com\",\n  \"website\": \"batrare.com\",\n  \"body\": \"Hi Batra Real Estate Team,\\n\\nI came across batrare.com today and ran a quick review while browsing local real estate businesses. Your brand positioning looks solid, and the property showcases are strong.\\n\\nOne thing I noticed is that the landing page takes around 15s to load and the call-to-action isn’t immediately visible. Small fixes here can help visitors stay longer and send more enquiries instead of bouncing away.\\n\\nI work with businesses to simplify landing pages, improve clarity, and help turn traffic into leads. If you’d like, I can share the full breakdown and a couple of improvement ideas—no charge.\\n\\nJust reply “yes” and I’ll send it over.\\n\\nWarm regards,\\nSreeth\\nMG Vision Craft\"\n}\n\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1472,
+        176
+      ],
+      "id": "031e5f9c-aac7-4a4f-b15a-9883d22fbd06",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OqThjD9ib7YSCr5ngOVWPLbJimzpk41ejdbmCFyL8jU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "={{ $json.labelIds[0] }}",
+            "Website": "={{ $('Loop Over Items').item.json.output.website }}"
+          },
+          "matchingColumns": [
+            "Website"
+          ],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email ID",
+              "displayName": "Email ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Issues",
+              "displayName": "Issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fixes",
+              "displayName": "Fixes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1392,
+        -464
+      ],
+      "id": "e74c9ab7-9753-41f3-885d-6f8bbdcfdca5",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2i5c6XeyMPzrscFi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 11
+            },
+            {
+              "triggerAtHour": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        -128
+      ],
+      "id": "8eb0a080-9841-4cc4-ac96-126ce6340d62",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1168,
+        -48
+      ],
+      "id": "b7297f1e-d0d1-47d6-94b6-80764206af1b",
+      "name": "Wait",
+      "webhookId": "13a4d413-33db-48b1-aa76-4e915a380839",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1136,
+        -320
+      ],
+      "id": "7976706d-006b-47be-8cf4-d94ab06f8141",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        -304
+      ],
+      "id": "761ae65f-bdc1-4aad-b29e-ef75a95c610f",
+      "name": "Wait1",
+      "webhookId": "7e5291ba-49ea-47ab-b995-6cf545ea66b2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Strict email regex (syntax only)\nconst emailRegex =\n  /^[a-z0-9._%+-]+@([a-z0-9-]+\\.)+[a-z]{2,}$/i;\n\n// Known fake / placeholder domains\nconst blockedDomains = new Set([\n  \"example.com\",\n  \"example.org\",\n  \"example.net\",\n  \"domain.com\",\n  \"test.com\",\n  \"email.com\",\n  \"mail.com\"\n]);\n\nreturn items.filter(item => {\n  let email = item.json[\"Email ID\"];\n\n  // 1. Must exist\n  if (!email || typeof email !== \"string\") return false;\n\n  // 2. Normalize\n  email = email.trim().toLowerCase();\n\n  // 3. Hard junk kills\n  if (\n    email === \"not found\" ||\n    email.includes(\" \") ||\n    email.includes(\"..\") ||\n    email.endsWith(\".\")\n  ) {\n    return false;\n  }\n\n  // 4. Must contain exactly ONE @\n  const parts = email.split(\"@\");\n  if (parts.length !== 2) return false;\n\n  const domain = parts[1];\n\n  // 5. Block placeholder / demo domains\n  if (blockedDomains.has(domain)) return false;\n\n  // 6. Block numeric-only domains (IP-style trash)\n  if (/^[0-9.]+$/.test(domain)) return false;\n\n  // 7. Regex validation\n  if (!emailRegex.test(email)) return false;\n\n  // 8. Write back clean email\n  item.json[\"Email ID\"] = email;\n  return true;\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -128
+      ],
+      "id": "aa53bca3-a663-4c52-ad1b-18f463c6a5ac",
+      "name": "Cleaning",
+      "alwaysOutputData": false
+    }
+  ],
+  "pinData": {
+    "Schedule Trigger": [
+      {
+        "json": {
+          "timestamp": "2026-01-18T11:00:17.007+05:30",
+          "Readable date": "January 18th 2026, 11:00:17 am",
+          "Readable time": "11:00:17 am",
+          "Day of week": "Sunday",
+          "Year": "2026",
+          "Month": "January",
+          "Day of month": "18",
+          "Hour": "11",
+          "Minute": "00",
+          "Second": "17",
+          "Timezone": "Asia/Calcutta (UTC+05:30)"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleaning": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "ec0f22c4-7a6a-403b-93c4-b251682c16ac",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d91e5c42e448b35ff9dd57fc364857c3b87e8e56c424b3c623be821a79d738e6"
+  },
+  "id": "7rXysTK_YsDNiKnQG3_ie",
+  "tags": []
+}
